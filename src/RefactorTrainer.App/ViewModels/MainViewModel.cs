@@ -9,6 +9,7 @@ public sealed record ModeOption(string Id, string Display);
 
 public sealed class MainViewModel : ViewModelBase
 {
+    private static readonly Random _rng = new();
     private readonly RuleEvaluator _evaluator = new();
     private readonly ClaudeClient _claude = new();
     private readonly AppSettings _settings;
@@ -23,6 +24,7 @@ public sealed class MainViewModel : ViewModelBase
         EvaluateRulesCommand = new RelayCommand(EvaluateRules, () => SelectedChallenge != null);
         ToggleSolutionCommand = new RelayCommand(ToggleSolution, () => SelectedChallenge != null);
         EvaluateAiCommand = new AsyncRelayCommand(EvaluateAiAsync, () => SelectedChallenge != null);
+        RandomCommand = new RelayCommand(PickRandom);
 
         Modes = new ObservableCollection<ModeOption>(
             _repo.Modes.Select(m => new ModeOption(m, ModeInfo.DisplayName(m))));
@@ -37,6 +39,16 @@ public sealed class MainViewModel : ViewModelBase
 
     public ObservableCollection<ModeOption> Modes { get; }
     public ObservableCollection<Challenge> Challenges { get; }
+
+    public const string AllDifficulties = "전체";
+    public IReadOnlyList<string> Difficulties { get; } = new[] { AllDifficulties, "Easy", "Medium", "Hard" };
+
+    private string _selectedDifficulty = AllDifficulties;
+    public string SelectedDifficulty
+    {
+        get => _selectedDifficulty;
+        set { if (SetField(ref _selectedDifficulty, value)) ReloadChallengesForMode(); }
+    }
 
     private ModeOption? _selectedMode;
     public ModeOption? SelectedMode
@@ -76,10 +88,14 @@ public sealed class MainViewModel : ViewModelBase
         if (SelectedMode != null)
         {
             foreach (var c in _repo.ByMode(SelectedMode.Id))
-                Challenges.Add(c);
+                if (DifficultyMatches(c))
+                    Challenges.Add(c);
         }
         SelectedChallenge = Challenges.FirstOrDefault();
     }
+
+    private bool DifficultyMatches(Challenge c) =>
+        SelectedDifficulty == AllDifficulties || c.Difficulty == SelectedDifficulty;
 
     private void OnChallengeChanged()
     {
@@ -169,12 +185,31 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand EvaluateRulesCommand { get; }
     public ICommand EvaluateAiCommand { get; }
     public ICommand ToggleSolutionCommand { get; }
+    public ICommand RandomCommand { get; }
 
     private void ResetToOriginal()
     {
         SubmissionCode = SelectedChallenge?.BeforeCode ?? "";
         ClearResults();
         StatusMessage = "원본 코드로 되돌렸습니다.";
+    }
+
+    /// <summary>난이도 필터를 만족하는 전체 챌린지 중 하나를 무작위로 선택하고, 모드도 그에 맞게 전환한다.</summary>
+    private void PickRandom()
+    {
+        var pool = _repo.Challenges.Where(DifficultyMatches).ToList();
+        if (pool.Count == 0) return;
+
+        var choice = pool[_rng.Next(pool.Count)];
+
+        var mode = Modes.FirstOrDefault(m => m.Id == choice.Mode);
+        if (mode != null && !Equals(mode, SelectedMode))
+            SelectedMode = mode; // ReloadChallengesForMode 트리거
+
+        var target = Challenges.FirstOrDefault(c => c.Id == choice.Id);
+        if (target != null) SelectedChallenge = target;
+
+        StatusMessage = $"🎲 랜덤: [{choice.Difficulty}] {choice.Title}";
     }
 
     private void EvaluateRules()

@@ -77,8 +77,13 @@
                 </StackPanel>
                 <StackPanel Margin="0,0,18,0">
                     <TextBlock Text="챌린지" Style="{StaticResource PanelLabel}" />
-                    <ComboBox Width="360" ItemsSource="{Binding Challenges}" SelectedItem="{Binding SelectedChallenge}"
+                    <ComboBox Width="320" ItemsSource="{Binding Challenges}" SelectedItem="{Binding SelectedChallenge}"
                               DisplayMemberPath="DisplayName" Padding="6,4" />
+                </StackPanel>
+                <StackPanel Margin="0,0,18,0">
+                    <TextBlock Text="난이도" Style="{StaticResource PanelLabel}" />
+                    <ComboBox Width="110" ItemsSource="{Binding Difficulties}" SelectedItem="{Binding SelectedDifficulty}"
+                              Padding="6,4" />
                 </StackPanel>
                 <StackPanel VerticalAlignment="Bottom">
                     <TextBlock Style="{StaticResource PanelLabel}">
@@ -256,6 +261,8 @@
                                VerticalAlignment="Center" FontSize="12.5" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
+                    <Button Content="🎲 랜덤" Style="{StaticResource BaseButton}"
+                            Command="{Binding RandomCommand}" />
                     <Button Content="↺ 원본으로 리셋" Style="{StaticResource BaseButton}"
                             Command="{Binding ResetCommand}" />
                     <Button Content="✓ 룰 기반 평가" Style="{StaticResource PrimaryButton}"

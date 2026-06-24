@@ -4,7 +4,7 @@
 
 흐름은 단순합니다:
 
-1. **모드 선택** — 최적화 / 가독성 / 구조(설계)
+1. **모드 선택** — 최적화 / 가독성 / 구조(설계) / 안전성·버그 / 자료구조·메모리
 2. 프로그램이 **리팩토링 전 원본 코드**를 보여줌
 3. 유저가 오른쪽 에디터에서 **직접 리팩토링** 후 **제출**
 4. 프로그램이 **채점** — 무엇이 좋았고, 무엇이 부족했으며, **왜(원리)** 더 좋은지 해설
@@ -52,9 +52,10 @@ dotnet publish src/RefactorTrainer.App -c Release -r win-x64 --self-contained tr
 
 ## 사용법
 
-1. 상단에서 **모드**와 **챌린지**를 고릅니다.
+1. 상단에서 **모드**·**챌린지**·**난이도 필터**(전체/Easy/Medium/Hard)를 고릅니다.
 2. 가운데 왼쪽 **원본 코드(읽기 전용)** 를 참고해, 오른쪽 **내 리팩토링** 에디터에서 코드를 고칩니다.
 3. 하단 버튼:
+   - **🎲 랜덤** — 난이도 필터를 존중하며 전체 챌린지 중 하나를 무작위로 골라 바로 로드(모드도 자동 전환).
    - **✓ 룰 기반 평가** — 즉시 채점(오프라인).
    - **🤖 Claude 평가** — Claude가 심화 평가(API 키 필요).
    - **📘 모범 답안 보기/숨기기** — 참고용 모범 답안 토글.
@@ -69,19 +70,32 @@ dotnet publish src/RefactorTrainer.App -c Release -r win-x64 --self-contained tr
 
 ---
 
-## 내장 챌린지
+## 내장 챌린지 (5개 모드 · 22개)
 
 | 모드 | 챌린지 | 난이도 |
 |---|---|---|
 | 최적화 | Update에서 매 프레임 GetComponent 호출 | Easy |
+| 최적화 | 태그 비교에 .tag == 문자열 → CompareTag | Easy |
 | 최적화 | Update에서 매 프레임 메모리 할당 (new/LINQ/Distance) | Medium |
+| 최적화 | 루프에서 문자열 += → StringBuilder | Medium |
 | 최적화 | 총알을 매번 Instantiate/Destroy → 오브젝트 풀링 | Hard |
 | 가독성 | 깊게 중첩된 if → 가드 클로즈 | Easy |
 | 가독성 | 의미 없는 이름 + 매직 넘버 | Easy |
+| 가독성 | if로 true/false 반환 → 식 직접 반환 | Easy |
 | 가독성 | 한 메서드가 너무 많은 일 → 메서드 분해 | Medium |
+| 가독성 | 모호한 이름 + 설명 주석 → 이름으로 설명 | Medium |
 | 구조 | 상태·저장·UI를 한 클래스가 다 함 (SRP) | Medium |
 | 구조 | enum switch 분기 → 다형성 | Medium |
+| 구조 | FindObjectOfType → [SerializeField] 주입 | Medium |
 | 구조 | 시스템 직접 호출(강결합) → C# 이벤트 | Hard |
+| 구조 | 구체 클래스 직접 new → 인터페이스 의존(DI) | Hard |
+| 안전성 | null일 수 있는 인자 바로 사용 → null 가드 | Easy |
+| 안전성 | 0 검사 없는 나눗셈 + 정수 나눗셈 | Easy |
+| 안전성 | float == 정확 비교 → 근사 비교 | Easy |
+| 안전성 | foreach 중 컬렉션 Remove → 안전 제거 | Medium |
+| 자료구조 | 루프 안 List.Contains → HashSet | Medium |
+| 자료구조 | 리스트 선형 탐색 → Dictionary 조회 | Medium |
+| 자료구조 | 비제네릭 ArrayList(박싱) → 제네릭 컬렉션 | Medium |
 
 ---
 
