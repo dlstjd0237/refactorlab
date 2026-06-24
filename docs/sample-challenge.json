@@ -1,0 +1,38 @@
+[
+  {
+    "id": "opt-cache-camera-main",
+    "mode": "Optimization",
+    "theme": "Camera.main 캐싱",
+    "title": "Update에서 매 프레임 Camera.main 접근",
+    "difficulty": "Easy",
+    "summary": "Camera.main은 내부적으로 태그 검색을 하므로 캐싱하세요.",
+    "description": "이 스크립트는 Update()에서 매 프레임 Camera.main에 접근합니다.\nCamera.main은 'MainCamera' 태그를 가진 오브젝트를 찾는 비용이 있어 매 프레임 호출하면 낭비입니다.\n\n목표: 카메라를 한 번만 캐싱해 사용하세요.",
+    "beforeCode": "using UnityEngine;\n\npublic class Billboard : MonoBehaviour\n{\n    void Update()\n    {\n        transform.forward = Camera.main.transform.forward;\n    }\n}\n",
+    "referenceSolution": "using UnityEngine;\n\npublic class Billboard : MonoBehaviour\n{\n    private Camera _cam;\n\n    void Awake()\n    {\n        _cam = Camera.main;\n    }\n\n    void Update()\n    {\n        transform.forward = _cam.transform.forward;\n    }\n}\n",
+    "rubric": "핵심: (1) Camera.main을 Awake/Start에서 한 번만 가져와 필드에 캐싱한다. (2) Update에서는 캐싱된 참조만 쓰고 Camera.main을 호출하지 않는다.",
+    "rules": [
+      {
+        "id": "cache-camera",
+        "title": "카메라를 Awake/Start에서 캐싱",
+        "kind": "addGoodPattern",
+        "weight": 60,
+        "antiPatternRegexes": [],
+        "goodPatternRegexes": ["(Awake|Start)\\s*\\(\\s*\\)\\s*\\{[\\s\\S]*?Camera\\.main"],
+        "goodFeedback": "✅ Camera.main을 초기화 시점에 한 번만 캐싱했습니다.",
+        "missFeedback": "⚠️ Awake/Start에서 Camera.main을 캐싱하는 코드가 보이지 않습니다.",
+        "principle": "Camera.main은 'MainCamera' 태그로 씬을 탐색해 카메라를 찾습니다. 참조는 변하지 않으므로 한 번만 구해 두면 매 프레임 탐색 비용이 사라집니다."
+      },
+      {
+        "id": "no-camera-main-in-update",
+        "title": "Update에서 Camera.main 직접 호출 제거",
+        "kind": "removeAntiPattern",
+        "weight": 40,
+        "antiPatternRegexes": ["forward\\s*=\\s*Camera\\.main"],
+        "goodPatternRegexes": [],
+        "goodFeedback": "✅ Update에서 매 프레임 Camera.main을 호출하던 코드를 제거했습니다.",
+        "missFeedback": "⚠️ 아직 Update에서 Camera.main에 직접 접근하고 있습니다.",
+        "principle": "매 프레임 반복되는 Update의 작은 비용은 누적되어 프레임 시간을 갉아먹습니다. 변하지 않는 참조는 반복 조회하지 않습니다."
+      }
+    ]
+  }
+]

@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RefactorTrainer.App/RefactorTrainer.App.csproj" />
+    <Project Path="src/RefactorTrainer.Core/RefactorTrainer.Core.csproj" />
+    <Project Path="src/RefactorTrainer.SelfTest/RefactorTrainer.SelfTest.csproj" />
+  </Folder>
+</Solution>

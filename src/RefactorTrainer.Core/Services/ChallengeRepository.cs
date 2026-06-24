@@ -1,0 +1,78 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RefactorTrainer.Core.Models;
+
+namespace RefactorTrainer.Core.Services;
+
+/// <summary>
+/// 챌린지 모음. 내장 챌린지(코드 정의)와 사용자 추가 JSON 챌린지를 합쳐 제공한다.
+/// </summary>
+public sealed class ChallengeRepository
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) }
+    };
+
+    public IReadOnlyList<Challenge> Challenges { get; }
+
+    public ChallengeRepository(IEnumerable<Challenge> challenges)
+        => Challenges = challenges.ToList();
+
+    /// <summary>내장 챌린지만 로드.</summary>
+    public static ChallengeRepository LoadBuiltIn()
+        => new(BuiltInChallenges.All);
+
+    /// <summary>
+    /// 내장 챌린지 + 지정 폴더의 *.json 사용자 챌린지를 합쳐 로드.
+    /// 폴더가 없거나 파일이 깨졌으면 조용히 건너뛴다.
+    /// </summary>
+    public static ChallengeRepository LoadWithUserChallenges(string? userFolder)
+    {
+        var all = new List<Challenge>(BuiltInChallenges.All);
+
+        if (!string.IsNullOrWhiteSpace(userFolder) && Directory.Exists(userFolder))
+        {
+            foreach (var file in Directory.EnumerateFiles(userFolder, "*.json"))
+            {
+                try
+                {
+                    foreach (var c in LoadFile(file))
+                        all.Add(c);
+                }
+                catch
+                {
+                    // 손상된 사용자 파일은 무시.
+                }
+            }
+        }
+
+        return new ChallengeRepository(all);
+    }
+
+    public static List<Challenge> LoadFile(string path)
+    {
+        var text = File.ReadAllText(path);
+        return LoadJson(text);
+    }
+
+    public static List<Challenge> LoadJson(string json)
+    {
+        // 단일 객체 또는 배열 모두 허용.
+        json = json.TrimStart();
+        if (json.StartsWith("["))
+            return JsonSerializer.Deserialize<List<Challenge>>(json, JsonOptions) ?? new();
+
+        var single = JsonSerializer.Deserialize<Challenge>(json, JsonOptions);
+        return single is null ? new() : new List<Challenge> { single };
+    }
+
+    public IReadOnlyList<string> Modes =>
+        Challenges.Select(c => c.Mode).Distinct().ToList();
+
+    public IEnumerable<Challenge> ByMode(string mode) =>
+        Challenges.Where(c => c.Mode == mode);
+}

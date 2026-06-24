@@ -1,0 +1,271 @@
+<Window x:Class="RefactorTrainer.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="clr-namespace:RefactorTrainer.Core.Models;assembly=RefactorTrainer.Core"
+        xmlns:avalonedit="http://icsharpcode.net/sharpdevelop/avalonedit"
+        Title="RefactorTrainer — Unity/axmol 리팩토링 트레이너"
+        Height="780" Width="1240" MinHeight="560" MinWidth="940"
+        Background="{StaticResource AppBackground}"
+        FontFamily="Segoe UI, Malgun Gothic"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <!-- 통과 항목 템플릿 -->
+        <DataTemplate x:Key="PassedTemplate" DataType="{x:Type models:RuleOutcome}">
+            <Border Background="#F1FAF3" BorderBrush="#BFE3C9" BorderThickness="1"
+                    CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold"
+                               Foreground="{StaticResource PassGreen}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock Text="{Binding Principle}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               FontSize="12" Foreground="{StaticResource TextMuted}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!-- 놓친 항목 템플릿 -->
+        <DataTemplate x:Key="MissedTemplate" DataType="{x:Type models:RuleOutcome}">
+            <Border Background="#FFF6F0" BorderBrush="#F3D2BD" BorderThickness="1"
+                    CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold"
+                               Foreground="{StaticResource MissOrange}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock Text="{Binding Principle}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               FontSize="12" Foreground="{StaticResource TextMuted}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 헤더 -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{Binding ApiKeyStatus}" Foreground="{StaticResource TextMuted}"
+                           VerticalAlignment="Center" Margin="0,0,12,0" FontSize="12" />
+                <Button Content="⚙ 설정" Style="{StaticResource BaseButton}" Margin="0"
+                        Click="OnSettingsClick" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Unity / axmol 리팩토링 트레이너" FontSize="20" FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimary}" />
+                <TextBlock Text="모드를 고르고 → 원본 코드를 리팩토링한 뒤 → 제출하면 채점과 원리 해설을 받습니다."
+                           Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,2,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 선택 바 -->
+        <Border Grid.Row="1" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}"
+                BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal">
+                <StackPanel Margin="0,0,18,0">
+                    <TextBlock Text="모드" Style="{StaticResource PanelLabel}" />
+                    <ComboBox Width="220" ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}"
+                              DisplayMemberPath="Display" Padding="6,4" />
+                </StackPanel>
+                <StackPanel Margin="0,0,18,0">
+                    <TextBlock Text="챌린지" Style="{StaticResource PanelLabel}" />
+                    <ComboBox Width="360" ItemsSource="{Binding Challenges}" SelectedItem="{Binding SelectedChallenge}"
+                              DisplayMemberPath="DisplayName" Padding="6,4" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Bottom">
+                    <TextBlock Style="{StaticResource PanelLabel}">
+                        <Run Text="주제: " />
+                        <Run Text="{Binding ThemeText, Mode=OneWay}" FontWeight="Normal" />
+                        <Run Text="   ·   난이도: " />
+                        <Run Text="{Binding DifficultyText, Mode=OneWay}" FontWeight="Normal" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding ModeDescription}" Foreground="{StaticResource TextMuted}"
+                               FontSize="12" MaxWidth="560" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 문제 설명 -->
+        <Border Grid.Row="2" Background="#EEF3FF" BorderBrush="#C9D9F7" BorderThickness="1"
+                CornerRadius="8" Padding="12" Margin="0,0,0,10" MaxHeight="130">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="📋 문제 설명" Style="{StaticResource SectionHeader}" />
+                    <TextBlock Text="{Binding DescriptionText}" TextWrapping="Wrap"
+                               Foreground="{StaticResource TextPrimary}" FontSize="13" LineHeight="19" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- 메인: 원본 | 제출 | 결과 -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1*" MinWidth="240" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="1*" MinWidth="240" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="1.15*" MinWidth="300" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 원본 코드 -->
+            <DockPanel Grid.Column="0">
+                <TextBlock DockPanel.Dock="Top" Text="원본 코드 (리팩토링 전 · 읽기 전용)"
+                           Style="{StaticResource PanelLabel}" />
+                <Border BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="4">
+                    <avalonedit:TextEditor x:Name="OriginalView" IsReadOnly="True" SyntaxHighlighting="C#"
+                                           FontFamily="{StaticResource MonoFont}" FontSize="13"
+                                           ShowLineNumbers="True" WordWrap="False" Background="White"
+                                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                           Padding="6" />
+                </Border>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch"
+                          Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+            <!-- 제출 코드 -->
+            <DockPanel Grid.Column="2">
+                <TextBlock DockPanel.Dock="Top" Text="내 리팩토링 (편집 · 자동완성 Ctrl+Space)"
+                           Style="{StaticResource PanelLabel}" />
+                <Border BorderBrush="{StaticResource Accent}" BorderThickness="1" CornerRadius="4">
+                    <avalonedit:TextEditor x:Name="Editor" SyntaxHighlighting="C#"
+                                           FontFamily="{StaticResource MonoFont}" FontSize="13"
+                                           ShowLineNumbers="True" WordWrap="False" Background="{StaticResource EditorBg}"
+                                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                           Padding="6" />
+                </Border>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="3" Width="6" HorizontalAlignment="Stretch"
+                          Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+            <!-- 결과 패널 -->
+            <Border Grid.Column="4" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}"
+                    BorderThickness="1" CornerRadius="8">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <TextBlock Text="평가 결과" Style="{StaticResource SectionHeader}" FontSize="15" />
+
+                        <!-- 평가 전 안내 -->
+                        <TextBlock Text="아래 '룰 기반 평가' 또는 'Claude 평가' 버튼을 눌러 채점을 받으세요."
+                                   Foreground="{StaticResource TextMuted}" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasRuleResult}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding HasAiResult}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <!-- 점수 카드 -->
+                        <Border Background="#F3F6FF" BorderBrush="#D5E0F7" BorderThickness="1" CornerRadius="8"
+                                Padding="12" Margin="0,0,0,12"
+                                Visibility="{Binding HasRuleResult, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding RuleScore}" FontSize="34" FontWeight="Bold"
+                                               Foreground="{StaticResource Accent}" />
+                                    <TextBlock Text="/100" FontSize="18" Foreground="{StaticResource TextMuted}"
+                                               VerticalAlignment="Bottom" Margin="2,0,10,5" />
+                                    <TextBlock Text="{Binding RuleGrade}" FontSize="16" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimary}" VerticalAlignment="Bottom"
+                                               Margin="0,0,0,7" />
+                                </StackPanel>
+                                <ProgressBar Height="8" Minimum="0" Maximum="100" Value="{Binding RuleScore, Mode=OneWay}"
+                                             Foreground="{StaticResource Accent}" Background="#E2E8F5"
+                                             BorderThickness="0" Margin="0,2,0,6" />
+                                <TextBlock Text="{Binding RuleSummary}" Foreground="{StaticResource TextMuted}"
+                                           FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 경고 -->
+                        <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,0,0,10"
+                                      Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource WarnBg}" BorderBrush="#F0C36D" BorderThickness="1"
+                                            CornerRadius="6" Padding="8" Margin="0,0,0,6">
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#8A5A00" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- 잘한 점 -->
+                        <TextBlock Text="✅ 잘한 점" Style="{StaticResource SectionHeader}" Margin="0,4,0,6"
+                                   Visibility="{Binding HasRuleResult, Converter={StaticResource BoolToVis}}" />
+                        <ItemsControl ItemsSource="{Binding PassedOutcomes}" ItemTemplate="{StaticResource PassedTemplate}" />
+
+                        <!-- 놓친 점 -->
+                        <TextBlock Text="⚠️ 아쉬운 점 / 놓친 점" Style="{StaticResource SectionHeader}" Margin="0,4,0,6"
+                                   Visibility="{Binding HasRuleResult, Converter={StaticResource BoolToVis}}" />
+                        <ItemsControl ItemsSource="{Binding MissedOutcomes}" ItemTemplate="{StaticResource MissedTemplate}" />
+
+                        <!-- AI 평가 -->
+                        <StackPanel Visibility="{Binding HasAiResult, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
+                            <TextBlock Text="🤖 Claude 심화 평가" Style="{StaticResource SectionHeader}" />
+                            <Border Background="#FAFAFC" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1"
+                                    CornerRadius="6" Padding="2">
+                                <TextBox Text="{Binding AiMarkdown, Mode=OneWay}" IsReadOnly="True"
+                                         TextWrapping="Wrap" BorderThickness="0" Background="Transparent"
+                                         FontSize="12.5" Padding="8" VerticalScrollBarVisibility="Auto"
+                                         MaxHeight="340" />
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 모범 답안 -->
+                        <StackPanel Visibility="{Binding SolutionVisible, Converter={StaticResource BoolToVis}}" Margin="0,12,0,0">
+                            <TextBlock Text="📘 모범 답안 (참고용)" Style="{StaticResource SectionHeader}" />
+                            <Border BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="4" MaxHeight="320">
+                                <avalonedit:TextEditor x:Name="SolutionView" IsReadOnly="True" SyntaxHighlighting="C#"
+                                                       FontFamily="{StaticResource MonoFont}" FontSize="12.5"
+                                                       ShowLineNumbers="True" WordWrap="False" Background="White"
+                                                       HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                                       Padding="6" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- 액션 바 -->
+        <Border Grid.Row="4" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource PanelBorder}"
+                BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,12,0,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ProgressBar Width="120" Height="6" IsIndeterminate="True" Margin="0,0,12,0"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource TextMuted}"
+                               VerticalAlignment="Center" FontSize="12.5" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="↺ 원본으로 리셋" Style="{StaticResource BaseButton}"
+                            Command="{Binding ResetCommand}" />
+                    <Button Content="✓ 룰 기반 평가" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding EvaluateRulesCommand}" />
+                    <Button Content="🤖 Claude 평가" Style="{StaticResource BaseButton}"
+                            Command="{Binding EvaluateAiCommand}" />
+                    <Button Content="📘 모범 답안 보기 / 숨기기" Style="{StaticResource BaseButton}"
+                            Command="{Binding ToggleSolutionCommand}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
