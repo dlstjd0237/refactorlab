@@ -23,6 +23,15 @@ public sealed class MainViewModel : ViewModelBase
     private ChallengeRepository _repo;
     private readonly List<ChatMessage> _solutionConversation = new();
     private CancellationTokenSource? _aiCancel;
+    private bool _aiTiedToProblem;
+
+    /// <summary>문제를 옮겨 다녀도 풀던 코드를 잃지 않게 Id 별로 둔다.</summary>
+    private readonly Dictionary<string, string> _drafts = new();
+    private string? _loadedId;
+    private bool _refilling;
+
+    /// <summary>새 결과를 보여 줄 때(채점·문제 바꿈) — 결과 패널을 맨 위로 올리는 데 쓴다.</summary>
+    public event Action? ResultsShown;
 
     public MainViewModel(AppSettings settings)
     {
@@ -31,7 +40,7 @@ public sealed class MainViewModel : ViewModelBase
 
         ResetCommand = new RelayCommand(ResetToOriginal, () => SelectedChallenge != null);
         EvaluateRulesCommand = new RelayCommand(EvaluateRules, () => SelectedChallenge is { Rules.Count: > 0 });
-        ToggleSolutionCommand = new RelayCommand(ToggleSolution, () => SelectedChallenge != null && (HasRuleResult || HasAiResult));
+        ToggleSolutionCommand = new RelayCommand(ToggleSolution, () => SelectedChallenge != null && (HasRuleResult || HasAiScore || SolutionVisible));
         EvaluateAiCommand = new AsyncRelayCommand(EvaluateAiAsync, () => SelectedChallenge != null && !IsBusy);
         GenerateCommand = new AsyncRelayCommand(GenerateAsync, () => !IsBusy);
         SendSolutionChatCommand = new AsyncRelayCommand(SendSolutionChatAsync,
@@ -45,7 +54,7 @@ public sealed class MainViewModel : ViewModelBase
         Challenges = new ObservableCollection<Challenge>();
 
         Techniques = new[] { new TechniqueOption("🎲 무작위 기법", null) }
-            .Concat(RefactoringCatalog.All.Select(t => new TechniqueOption($"{t.Chapter} · {t.DisplayName}", t)))
+            .Concat(RefactoringCatalog.All.Select(t => new TechniqueOption($"{t.Chapter.Split(' ')[0]} · {t.KoreanName}", t)))
             .ToList();
         _selectedTechnique = Techniques[0];
 
@@ -100,8 +109,12 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>목록을 다시 채운다. 지금 문제가 남아 있으면 그대로 고른다.</summary>
     private void ReloadChallengesForMode()
     {
+        var keepId = _loadedId;
+        var outer = _refilling;
+        _refilling = true;
         Challenges.Clear();
         if (SelectedMode != null)
         {
@@ -109,7 +122,10 @@ public sealed class MainViewModel : ViewModelBase
                 if (DifficultyMatches(c))
                     Challenges.Add(c);
         }
-        SelectedChallenge = Challenges.FirstOrDefault();
+        _refilling = outer;
+        var target = Challenges.FirstOrDefault(c => c.Id == keepId) ?? Challenges.FirstOrDefault();
+        if (ReferenceEquals(_selectedChallenge, target)) OnChallengeChanged(); // 빈 목록 등 선택이 그대로여도 화면은 갱신
+        else SelectedChallenge = target;
     }
 
     private bool DifficultyMatches(Challenge c) =>
@@ -117,13 +133,26 @@ public sealed class MainViewModel : ViewModelBase
 
     private void OnChallengeChanged()
     {
+        if (_refilling) return; // 목록을 다시 채우는 동안 잠깐 비는 선택
+
         var c = SelectedChallenge;
         BeforeCode = c?.BeforeCode ?? "";
-        SubmissionCode = c?.BeforeCode ?? "";
-        DescriptionText = c?.Description ?? "";
+        DescriptionText = c is null
+            ? "조건에 맞는 문제가 없습니다. 난이도 필터를 바꾸거나 왼쪽 아래 AI 출제로 문제를 만드세요."
+            : c.Description.Replace("\n", "  \n"); // 마크다운에서도 줄바꿈 유지
         ThemeText = c?.Theme ?? "";
         DifficultyText = c?.Difficulty ?? "";
+        OnPropertyChanged(nameof(SolutionText));
+        OnPropertyChanged(nameof(SavedFileAction));
+        if (c is not null && c.Id == _loadedId) return; // 같은 문제를 다시 읽음: 풀던 코드·결과 유지
+
+        if (_loadedId != null) _drafts[_loadedId] = SubmissionCode;
+        if (_aiTiedToProblem) _aiCancel?.Cancel();
+        _loadedId = c?.Id;
+        SubmissionCode = c is null ? "" : _drafts.GetValueOrDefault(c.Id, c.BeforeCode);
         ClearResults();
+        StatusMessage = "준비됨";
+        ResultsShown?.Invoke();
     }
 
     // ── AI 출제 ──────────────────────────────────────────────────
@@ -268,6 +297,11 @@ public sealed class MainViewModel : ViewModelBase
     private void EvaluateRules()
     {
         if (SelectedChallenge is null) return;
+        if (IsUnchanged(SelectedChallenge))
+        {
+            StatusMessage = "원본 코드에서 바뀐 것이 없습니다. 리팩터링한 뒤 평가하세요.";
+            return;
+        }
 
         var result = _evaluator.Evaluate(SelectedChallenge, SubmissionCode);
 
@@ -285,13 +319,17 @@ public sealed class MainViewModel : ViewModelBase
         RuleGrade = result.Grade;
         RuleSummary = result.Summary;
         HasRuleResult = true;
+        ResultsShown?.Invoke();
         StatusMessage = $"룰 기반 평가 완료 — {result.Score}점 ({result.Grade})";
     }
 
     /// <summary>AI 호출 공통: 바쁨 표시·중지·오류 메시지.</summary>
-    private async Task RunAiAsync(string busyMessage, Func<AiTrainer, CancellationToken, Task> work, Action<string> onError)
+    /// <param name="tiedToProblem">지금 문제에 대한 요청(채점·대화)이면 문제를 바꿀 때 중지한다.</param>
+    private async Task RunAiAsync(string busyMessage, bool tiedToProblem, Func<AiTrainer, CancellationToken, Task> work,
+        Action<string> onError)
     {
         IsBusy = true;
+        _aiTiedToProblem = tiedToProblem;
         StatusMessage = busyMessage;
         _aiCancel = new CancellationTokenSource();
         try
@@ -312,6 +350,7 @@ public sealed class MainViewModel : ViewModelBase
         {
             _aiCancel.Dispose();
             _aiCancel = null;
+            _aiTiedToProblem = false;
             IsBusy = false;
         }
     }
@@ -321,7 +360,7 @@ public sealed class MainViewModel : ViewModelBase
         var technique = SelectedTechnique.Technique ?? RefactoringCatalog.All[_rng.Next(RefactoringCatalog.All.Count)];
         var difficulty = GenerateDifficulty;
 
-        await RunAiAsync($"✨ '{technique.KoreanName}' {difficulty} 문제를 만드는 중... (1~3분)", async (trainer, ct) =>
+        await RunAiAsync($"✨ '{technique.KoreanName}' {difficulty} 문제를 만드는 중... (1~3분)", tiedToProblem: false, async (trainer, ct) =>
         {
             var existingTitles = _repo.ByMode(ModeInfo.Refactoring2)
                 .Where(c => c.Theme == technique.DisplayName)
@@ -331,7 +370,7 @@ public sealed class MainViewModel : ViewModelBase
             ChallengeRepository.Save(challenge, AppSettings.UserChallengesFolder);
             SelectedDifficulty = AllDifficulties;
             ReloadRepository(ModeInfo.Refactoring2, challenge.Id);
-            StatusMessage = $"✨ 새 문제를 만들고 저장했습니다: {challenge.Title}";
+            StatusMessage = $"✨ 새 문제를 만들고 저장했습니다: {challenge.Title} (풀던 코드는 문제별로 남아 있습니다)";
         }, error => StatusMessage = $"⚠️ {error}");
     }
 
@@ -339,46 +378,58 @@ public sealed class MainViewModel : ViewModelBase
     {
         if (SelectedChallenge is not { } challenge) return;
 
-        if (CodeSanitizer.Normalize(SubmissionCode) == CodeSanitizer.Normalize(challenge.BeforeCode))
+        if (IsUnchanged(challenge))
         {
             StatusMessage = "원본 코드에서 바뀐 것이 없습니다. 리팩터링한 뒤 제출하세요.";
             return;
         }
 
-        HasAiResult = false;
-        HasAiScore = false;
         var submission = SubmissionCode;
-        await RunAiAsync($"🤖 {AiAgent.Names[_settings.Agent]} 로 채점 중...", async (trainer, ct) =>
+        await RunAiAsync($"🤖 {AiAgent.Names[_settings.Agent]} 로 채점 중...", tiedToProblem: true, async (trainer, ct) =>
         {
             var grade = await trainer.GradeAsync(challenge, submission, ct);
-            if (SelectedChallenge != challenge) return;
+            if (SelectedChallenge?.Id != challenge.Id) return;
 
             AiScore = grade.Score;
             AiGrade = grade.Grade;
             AiSummary = grade.Summary;
-            AiMarkdown = FormatExplanation(grade);
+            AiMarkdown = FormatExplanation(grade, challenge.Rubric);
             HasAiScore = true;
             HasAiResult = true;
+            ResultsShown?.Invoke();
 
             // 성적 → 해설 → 모범답안 순서로 보여 준다.
             ShowSolution();
             StatusMessage = $"AI 채점 완료 — {grade.Score}점 ({grade.Grade}). 아래 해설과 모범답안을 확인하세요.";
         }, error =>
         {
+            if (SelectedChallenge?.Id != challenge.Id) return;
             AiMarkdown = $"⚠️ {error}";
+            HasAiScore = false;
             HasAiResult = true;
         });
     }
 
-    private static string FormatExplanation(AiGrade grade)
+    private bool IsUnchanged(Challenge challenge) =>
+        CodeSanitizer.Normalize(SubmissionCode) == CodeSanitizer.Normalize(challenge.BeforeCode);
+
+    private static string FormatExplanation(AiGrade grade, string? rubric)
     {
         var text = new StringBuilder();
-        text.AppendLine("#### 잘한 점");
-        foreach (var item in grade.Good) text.AppendLine($"- {item}");
-        text.AppendLine().AppendLine("#### 아쉬운 점 / 놓친 점");
-        foreach (var item in grade.Missing) text.AppendLine($"- {item}");
-        text.AppendLine().AppendLine("---").AppendLine().AppendLine(grade.Explanation);
+        AppendSection(text, "잘한 점", grade.Good);
+        AppendSection(text, "아쉬운 점 / 놓친 점", grade.Missing);
+        text.AppendLine("---").AppendLine().AppendLine(grade.Explanation);
+        if (!string.IsNullOrWhiteSpace(rubric))
+            text.AppendLine().AppendLine("#### 채점 기준").AppendLine(rubric.Replace("\n", "  \n"));
         return text.ToString().TrimEnd();
+    }
+
+    private static void AppendSection(StringBuilder text, string title, List<string> items)
+    {
+        if (items.Count == 0) return;
+        text.AppendLine($"#### {title}");
+        foreach (var item in items) text.AppendLine($"- {item}");
+        text.AppendLine();
     }
 
     private async Task SendSolutionChatAsync()
@@ -390,19 +441,20 @@ public sealed class MainViewModel : ViewModelBase
         _solutionConversation.Add(new ChatMessage(ChatRole.User, message));
         SolutionChat.Add(new ChatLine("나", message, IsUser: true));
 
-        await RunAiAsync("🤖 모범답안 검토 중...", async (trainer, ct) =>
+        await RunAiAsync("🤖 모범답안 검토 중...", tiedToProblem: true, async (trainer, ct) =>
         {
             var revision = await trainer.ReviseSolutionAsync(challenge, _solutionConversation, ct);
-            if (SelectedChallenge != challenge) return;
+            if (SelectedChallenge is not { } current || current.Id != challenge.Id) return;
 
             _solutionConversation.Add(new ChatMessage(ChatRole.Assistant, revision.Reply));
             SolutionChat.Add(new ChatLine("AI", revision.Reply, IsUser: false));
 
             if (revision.RevisedCode is { } code)
             {
-                challenge.ReferenceSolution = code;
-                ChallengeRepository.Save(challenge, AppSettings.UserChallengesFolder);
+                current.ReferenceSolution = code;
+                ChallengeRepository.Save(current, AppSettings.UserChallengesFolder);
                 OnPropertyChanged(nameof(SolutionText));
+                OnPropertyChanged(nameof(SavedFileAction));
                 StatusMessage = "📘 모범답안을 고쳐 저장했습니다.";
             }
             else
@@ -463,19 +515,43 @@ public sealed class MainViewModel : ViewModelBase
         ReloadRepository(SelectedMode?.Id, SelectedChallenge?.Id);
     }
 
+    /// <summary>저장 폴더를 다시 읽는다. 지금 문제는 그대로 두고(풀던 코드·결과 유지), challengeId 가 오면 그 문제로 옮긴다.</summary>
     private void ReloadRepository(string? modeId, string? challengeId)
     {
         _repo = ChallengeRepository.LoadWithUserChallenges(AppSettings.UserChallengesFolder);
 
-        Modes.Clear();
-        foreach (var m in _repo.Modes)
-            Modes.Add(new ModeOption(m, ModeInfo.DisplayName(m)));
+        if (!_repo.Modes.SequenceEqual(Modes.Select(m => m.Id)))
+        {
+            _refilling = true;
+            Modes.Clear();
+            foreach (var m in _repo.Modes)
+                Modes.Add(new ModeOption(m, ModeInfo.DisplayName(m)));
+            _refilling = false;
+        }
 
         _selectedMode = null; // 같은 모드여도 목록을 새로 채우게
         SelectedMode = Modes.FirstOrDefault(m => m.Id == modeId) ?? Modes.FirstOrDefault();
 
         if (challengeId != null && Challenges.FirstOrDefault(c => c.Id == challengeId) is { } restore)
             SelectedChallenge = restore;
+    }
+
+    /// <summary>저장 파일이 있는 문제에서: AI 가 만든 문제는 지우고, 내장 문제는 고친 모범답안을 원래대로.</summary>
+    public string? SavedFileAction =>
+        SelectedChallenge is { } c && ChallengeRepository.SavedFile(c, AppSettings.UserChallengesFolder) != null
+            ? (BuiltInChallenges.All.Any(b => b.Id == c.Id) ? "원래 모범답안으로 되돌리기" : "이 문제 삭제")
+            : null;
+
+    public void DeleteSavedFile()
+    {
+        if (SelectedChallenge is not { } c || ChallengeRepository.SavedFile(c, AppSettings.UserChallengesFolder) is not { } path)
+            return;
+
+        bool isBuiltIn = BuiltInChallenges.All.Any(b => b.Id == c.Id);
+        System.IO.File.Delete(path);
+        if (!isBuiltIn) _drafts.Remove(c.Id);
+        ReloadRepository(SelectedMode?.Id, null);
+        StatusMessage = isBuiltIn ? "모범답안을 원래대로 되돌렸습니다." : $"문제를 지웠습니다: {c.Title}";
     }
 
     private async Task RefreshAiStatusAsync()

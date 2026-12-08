@@ -76,7 +76,7 @@ public partial class SettingsWindow : FluentWindow
     private void RefreshEfforts()
     {
         var modelId = CbModel.Text?.Trim();
-        var model = _models.FirstOrDefault(m => m.Id == modelId) ?? _models.FirstOrDefault(m => m.IsDefault);
+        var model = _models.FirstOrDefault(m => m.Id == modelId) ?? _models.FirstOrDefault(m => m.IsDefault) ?? _models.FirstOrDefault();
         var efforts = model?.SupportedEfforts.ToList() ?? [];
         if (_models.Count == 0 && _effort != "") efforts.Add(_effort); // 목록을 못 가져와도 저장된 값은 유지
 

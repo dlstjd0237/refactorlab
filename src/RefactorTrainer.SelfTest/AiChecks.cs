@@ -28,6 +28,12 @@ internal static class AiChecks
 
     private static int _failures;
 
+    private static async Task<bool> Throws(Func<Task> action)
+    {
+        try { await action(); return false; }
+        catch (AiAnswerFormatException) { return true; }
+    }
+
     private static void Check(bool ok, string name)
     {
         Console.WriteLine($"[{(ok ? "PASS" : "FAIL")}] {name}");
@@ -70,13 +76,23 @@ internal static class AiChecks
             {"score": 140, "summary": "좋음", "good": ["추출함"], "missing": [], "explanation": "## 원리"}
             """), null).GradeAsync(challenge, "class A { }");
         Check(grade.Score == 100 && grade.Good.Count == 1 && grade.Explanation == "## 원리", "채점: JSON 읽기 + 점수 0~100");
+        var sparse = await new AiTrainer(new FakeChat("""{"score": 30, "summary": "부족"}"""), null).GradeAsync(challenge, "class A { }");
+        Check(sparse.Good.Count == 0 && sparse.Missing.Count == 0 && sparse.Explanation == "", "채점: 목록이 빠진 답도 빈 목록으로");
+        Check(await Throws(() => new AiTrainer(new FakeChat("""{"summary": "점수 없음"}"""), null).GradeAsync(challenge, "class A { }")),
+            "채점: 점수가 없는 답은 AiAnswerFormatException");
+        Check(await Throws(() => new AiTrainer(new FakeChat("""{"beforeCode": "class A { }", "referenceSolution": "class A { }"}"""), null)
+            .GenerateAsync(technique, "Easy", [])), "출제: 제목이 없는 문제는 AiAnswerFormatException");
 
-        // 모범답안 대화: 코드 블록이 있으면 수정본, 없으면 그대로.
+        // 모범답안 대화: ```csharp solution 블록만 수정본, 예시 코드 블록은 대화에 남김.
         var conversation = new List<ChatMessage> { new(ChatRole.User, "G 이름이 별로예요") };
-        var revised = await new AiTrainer(new FakeChat("맞습니다.\n```csharp\nclass A { void F() { Pay(); } void Pay() { } }\n```"), null)
+        var revised = await new AiTrainer(new FakeChat(
+                "맞습니다. 예를 들면\n```csharp\nPay();\n```\n고친 답:\n```csharp solution\nclass A { void F() { Pay(); } void Pay() { } }\n```"), null)
             .ReviseSolutionAsync(challenge, conversation);
-        Check(revised.RevisedCode == "class A { void F() { Pay(); } void Pay() { } }\n" && !revised.Reply.Contains("```")
-              && revised.Reply.StartsWith("맞습니다."), "모범답안 대화: 코드 블록은 수정본으로, 대화창 글에서는 뺌");
+        Check(revised.RevisedCode == "class A { void F() { Pay(); } void Pay() { } }\n" && !revised.Reply.Contains("solution")
+              && revised.Reply.Contains("```csharp\nPay();"), "모범답안 대화: solution 블록만 수정본으로, 예시 코드는 대화에 남김");
+        var example = await new AiTrainer(new FakeChat("이렇게 쓰면 됩니다.\n```csharp\nPay();\n```"), null)
+            .ReviseSolutionAsync(challenge, conversation);
+        Check(example.RevisedCode is null, "모범답안 대화: 예시 코드 블록은 모범답안을 덮지 않음");
         var kept = await new AiTrainer(new FakeChat("지금 이름이 더 낫습니다."), null).ReviseSolutionAsync(challenge, conversation);
         Check(kept.RevisedCode is null, "모범답안 대화: 코드 블록 없으면 수정 안 함");
 

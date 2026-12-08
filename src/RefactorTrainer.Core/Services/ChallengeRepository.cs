@@ -43,7 +43,7 @@ public sealed class ChallengeRepository
                 {
                     foreach (var c in LoadFile(file))
                     {
-                        int index = all.FindIndex(existing => existing.Id == c.Id);
+                        int index = string.IsNullOrEmpty(c.Id) ? -1 : all.FindIndex(existing => existing.Id == c.Id);
                         if (index >= 0) all[index] = c; // 목록 순서는 그대로
                         else all.Add(c);
                     }
@@ -68,6 +68,13 @@ public sealed class ChallengeRepository
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         };
         File.WriteAllText(Path.Combine(folder, challenge.Id + ".json"), JsonSerializer.Serialize(challenge, options));
+    }
+
+    /// <summary>폴더에 저장된 {Id}.json 경로(없으면 null).</summary>
+    public static string? SavedFile(Challenge challenge, string folder)
+    {
+        var path = Path.Combine(folder, challenge.Id + ".json");
+        return File.Exists(path) ? path : null;
     }
 
     public static List<Challenge> LoadFile(string path)

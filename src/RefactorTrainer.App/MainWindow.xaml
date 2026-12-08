@@ -38,6 +38,7 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="LineHeight" Value="20" />
             <Setter Property="PagePadding" Value="0" />
+            <Setter Property="TextAlignment" Value="Left" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Style.Resources>
                 <Style TargetType="Paragraph">
@@ -202,11 +203,11 @@
 
         <Grid Grid.Row="1" Margin="12,0,12,0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="290" MinWidth="230" />
+                <ColumnDefinition Width="280" MinWidth="220" />
                 <ColumnDefinition Width="8" />
-                <ColumnDefinition Width="*" MinWidth="480" />
+                <ColumnDefinition Width="*" MinWidth="400" />
                 <ColumnDefinition Width="8" />
-                <ColumnDefinition Width="440" MinWidth="320" />
+                <ColumnDefinition Width="400" MinWidth="300" />
             </Grid.ColumnDefinitions>
 
             <!-- ── 왼쪽: 문제 목록 + AI 출제 ── -->
@@ -239,7 +240,7 @@
                             <ComboBox ItemsSource="{Binding Techniques}" SelectedItem="{Binding SelectedTechnique}"
                                       DisplayMemberPath="Display" Margin="0,0,0,6" />
                             <DockPanel>
-                                <ComboBox DockPanel.Dock="Left" Width="104" ItemsSource="{Binding GenerateDifficulties}"
+                                <ComboBox DockPanel.Dock="Left" Width="98" ItemsSource="{Binding GenerateDifficulties}"
                                           SelectedItem="{Binding GenerateDifficulty}" Margin="0,0,6,0" />
                                 <ui:Button Content="문제 만들기" Appearance="Primary" HorizontalAlignment="Stretch"
                                            Icon="{ui:SymbolIcon Sparkle24}" Command="{Binding GenerateCommand}" />
@@ -284,10 +285,18 @@
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                                <Border Style="{StaticResource Chip}">
-                                    <TextBlock Text="{Binding AiStatus}" FontSize="11"
-                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                </Border>
+                                <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Delete24}" Click="OnDeleteSavedClick"
+                                           ToolTip="{Binding SavedFileAction}" AutomationProperties.Name="{Binding SavedFileAction}">
+                                    <ui:Button.Style>
+                                        <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SavedFileAction}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:Button.Style>
+                                </ui:Button>
                                 <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Settings24}" ToolTip="설정" AutomationProperties.Name="설정"
                                            Click="OnSettingsClick" />
                             </StackPanel>
@@ -295,6 +304,15 @@
                                        TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         </DockPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,8">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedChallenge}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
                             <Border Style="{StaticResource DifficultyChip}" DataContext="{Binding SelectedChallenge}">
                                 <TextBlock Text="{Binding Difficulty}" FontSize="11.5" FontWeight="SemiBold" />
                             </Border>
@@ -303,8 +321,8 @@
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             </Border>
                         </StackPanel>
-                        <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
-                            <TextBlock Text="{Binding DescriptionText}" Style="{StaticResource BodyText}" />
+                        <ScrollViewer MaxHeight="130" VerticalScrollBarVisibility="Auto">
+                            <mdxam:MarkdownScrollViewer Markdown="{Binding DescriptionText}" />
                         </ScrollViewer>
                     </StackPanel>
                 </ui:Card>
@@ -354,7 +372,7 @@
                 <DockPanel Grid.Row="2" Margin="0,10,0,0">
                     <ui:Button DockPanel.Dock="Right" Content="AI 채점 · 해설" Appearance="Primary"
                                Icon="{ui:SymbolIcon Bot24}" Command="{Binding EvaluateAiCommand}" Padding="18,8" />
-                    <StackPanel Orientation="Horizontal">
+                    <WrapPanel>
                         <ui:Button Content="원본으로" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding ResetCommand}"
                                    Margin="0,0,6,0" />
                         <ui:Button Content="룰 기반 평가" Icon="{ui:SymbolIcon Checkmark24}"
@@ -363,7 +381,7 @@
                         <ui:Button Content="모범 답안" Icon="{ui:SymbolIcon BookOpen24}"
                                    Command="{Binding ToggleSolutionCommand}"
                                    ToolTip="채점한 뒤에 볼 수 있습니다." ToolTipService.ShowOnDisabled="True" />
-                    </StackPanel>
+                    </WrapPanel>
                 </DockPanel>
             </Grid>
 
@@ -506,12 +524,16 @@
         <!-- 상태 표시줄 -->
         <DockPanel Grid.Row="2" Margin="16,8,16,10">
             <ui:Button DockPanel.Dock="Right" Content="중지" Icon="{ui:SymbolIcon Stop24}" Appearance="Secondary"
-                       Command="{Binding CancelAiCommand}"
+                       Command="{Binding CancelAiCommand}" Margin="8,0,0,0"
                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" VerticalAlignment="Center" Margin="8,0,0,0">
+                <TextBlock Text="{Binding AiStatus}" FontSize="11"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Border>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <ui:ProgressRing IsIndeterminate="True" Width="16" Height="16" Progress="0" Margin="0,0,10,0"
                                  Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
-                <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" VerticalAlignment="Center"
+                <TextBlock Text="{Binding StatusMessage}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             </StackPanel>
         </DockPanel>

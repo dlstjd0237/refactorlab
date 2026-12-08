@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using RefactorTrainer.App.Editor;
 using RefactorTrainer.App.ViewModels;
@@ -36,6 +37,7 @@ public partial class MainWindow : FluentWindow
             CodeTheme.Apply(theme == ApplicationTheme.Dark, OriginalView, Editor, SolutionView);
         Loaded += (_, _) => ApplyTheme();
 
+        _vm.ResultsShown += () => ResultScroll.ScrollToHome();
         _vm.SolutionChat.CollectionChanged += (_, e) =>
         {
             if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add)
@@ -173,7 +175,6 @@ public partial class MainWindow : FluentWindow
         CodeTheme.Apply(ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark, OriginalView, Editor, SolutionView);
     }
 
-    /// <summary>결과 패널 안 마크다운이 휠을 먹지 않게 바깥 스크롤로 넘긴다.</summary>
     private static readonly DependencyPropertyDescriptor MarkdownDocument =
         DependencyPropertyDescriptor.FromProperty(FlowDocumentScrollViewer.DocumentProperty, typeof(FlowDocumentScrollViewer));
 
@@ -208,13 +209,24 @@ public partial class MainWindow : FluentWindow
         }
     }
 
+    /// <summary>마크다운이 휠을 먹지 않게 감싼 스크롤(결과 패널·문제 설명)로 넘긴다.</summary>
     private void OnNestedMouseWheel(object sender, MouseWheelEventArgs e)
     {
+        var parent = VisualTreeHelper.GetParent((DependencyObject)sender);
+        while (parent is not null and not ScrollViewer) parent = VisualTreeHelper.GetParent(parent);
+        if (parent is not ScrollViewer outer) return;
         e.Handled = true;
-        ResultScroll.ScrollToVerticalOffset(ResultScroll.VerticalOffset - e.Delta);
+        outer.ScrollToVerticalOffset(outer.VerticalOffset - e.Delta);
     }
 
     // ── 설정 ─────────────────────────────────────────────────────
+
+    private void OnDeleteSavedClick(object sender, RoutedEventArgs e)
+    {
+        var answer = System.Windows.MessageBox.Show(this, $"{_vm.SavedFileAction}할까요? 저장 파일을 지웁니다.", "RefactorTrainer",
+            System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Question);
+        if (answer == System.Windows.MessageBoxResult.OK) _vm.DeleteSavedFile();
+    }
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)
     {

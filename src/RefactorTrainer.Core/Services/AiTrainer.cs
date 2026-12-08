@@ -7,14 +7,17 @@ namespace RefactorTrainer.Core.Services;
 
 public sealed class AiAnswerFormatException(string message) : Exception(message);
 
-/// <summary>Reply 는 코드 블록을 뺀 설명(대화창용), RevisedCode 는 고친 전체 코드(없으면 null).</summary>
+/// <summary>Reply 는 대화창에 보일 글(수정본 코드 블록은 뺌), RevisedCode 는 고친 전체 코드(없으면 null).</summary>
 public sealed record SolutionRevision(string Reply, string? RevisedCode);
 
 /// <summary>리팩터링 2판 기준으로 AI 가 문제를 내고, 채점·해설하고, 모범답안을 함께 고친다.</summary>
 public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort = null)
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-    private static readonly Regex CodeBlock = new(@"```[ \t]*(?:csharp|cs|c#)?[ \t]*\r?\n([\s\S]*?)```", RegexOptions.IgnoreCase);
+    /// <summary>모범답안 수정본만 ```csharp solution 으로 받는다(예시 코드 블록이 모범답안을 덮지 않게).</summary>
+    private static readonly Regex SolutionBlock = new(@"```[ \t]*(?:csharp|cs|c#)[ \t]+solution[ \t]*\r?\n([\s\S]*?)```", RegexOptions.IgnoreCase);
+
+    private sealed record GradeAnswer(int? Score, string? Summary, List<string>? Good, List<string>? Missing, string? Explanation);
 
     private const string Persona =
         """
@@ -35,7 +38,7 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
             - beforeCode 에는 이 기법이 필요한 코드 냄새가 분명히 있어야 합니다. 주석으로 답을 알려 주지 마세요.
             - referenceSolution 은 이 기법을 책의 절차대로 적용한 결과이며, 동작은 beforeCode 와 같아야 합니다.
             - description 에는 상황, 무엇이 불편한지(코드 냄새), 리팩터링 목표를 씁니다. 기법 이름은 밝혀도 되지만 정답 코드는 쓰지 마세요.
-            - rubric 에는 채점 항목을 배점(합계 100)과 함께 줄마다 씁니다.
+            - rubric 에는 채점 항목을 배점(합계 100)과 함께 줄마다 씁니다. 제출 코드만 보고 판단할 수 있는 항목만 쓰고(설명문·주석 요구 금지), '동작 보존' 항목을 반드시 넣습니다.
             - 이미 있는 문제와 겹치지 않게: {{string.Join(", ", existingTitles.DefaultIfEmpty("(없음)"))}}
 
             아래 JSON 객체 하나만 답하세요(다른 글 없이):
@@ -43,10 +46,11 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
             """;
 
         var challenge = ParseJson<Challenge>(await AskAsync(Persona, [new ChatMessage(ChatRole.User, prompt)], ct));
-        if (string.IsNullOrWhiteSpace(challenge.BeforeCode) || string.IsNullOrWhiteSpace(challenge.ReferenceSolution))
-            throw new AiAnswerFormatException("AI 가 만든 문제에 원본 코드나 정답이 비어 있습니다. 다시 만들어 보세요.");
+        if (string.IsNullOrWhiteSpace(challenge.Title) || string.IsNullOrWhiteSpace(challenge.BeforeCode)
+            || string.IsNullOrWhiteSpace(challenge.ReferenceSolution))
+            throw new AiAnswerFormatException("AI 가 만든 문제에 제목·원본 코드·정답 중 빈 것이 있습니다. 다시 만들어 보세요.");
 
-        challenge.Id = $"r2-{DateTime.Now:yyyyMMdd-HHmmss}";
+        challenge.Id = $"r2-{DateTime.Now:yyyyMMdd-HHmmss-fff}";
         challenge.Mode = ModeInfo.Refactoring2;
         challenge.Theme = technique.DisplayName;
         challenge.Difficulty = difficulty;
@@ -80,7 +84,7 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
             {{submission}}
             ```
 
-            채점 원칙: 동작이 바뀌었거나 컴파일되지 않을 코드면 크게 감점하고 지적합니다. 과하게 칭찬하지 않습니다.
+            채점 원칙: 리팩터링은 동작을 바꾸지 않는 것이 전제입니다. 동작이 바뀌었거나 컴파일되지 않을 코드면 다른 항목을 잘했어도 40점을 넘기지 말고, 무엇이 바뀌었는지 missing 맨 앞에 씁니다. 과하게 칭찬하지 않습니다.
             explanation 은 마크다운으로, 해당하는 「리팩터링 2판」 기법 이름과 그 기법의 절차·동기를 근거로 왜 그렇게 고치는지 원리를 설명합니다.
             정답 코드 전체는 explanation 에 쓰지 마세요(모범답안은 따로 보여 줍니다).
 
@@ -88,8 +92,11 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
             {"score": 0~100 정수, "summary": "한 줄 총평", "good": ["잘한 점", ...], "missing": ["아쉬운 점", ...], "explanation": "..."}
             """;
 
-        var grade = ParseJson<AiGrade>(await AskAsync(Persona, [new ChatMessage(ChatRole.User, prompt)], ct));
-        return grade with { Score = Math.Clamp(grade.Score, 0, 100) };
+        var answer = ParseJson<GradeAnswer>(await AskAsync(Persona, [new ChatMessage(ChatRole.User, prompt)], ct));
+        if (answer.Score is not { } score)
+            throw new AiAnswerFormatException("AI 답에 점수가 없습니다. 다시 시도하세요.");
+        return new AiGrade(Math.Clamp(score, 0, 100), answer.Summary ?? "", answer.Good ?? [], answer.Missing ?? [],
+            answer.Explanation ?? "");
     }
 
     /// <summary>모범답안에 대한 대화. 수정본이 오면 RevisedCode 에 담는다.</summary>
@@ -100,7 +107,8 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
             $"""
             {Persona}
             지금은 유저와 함께 아래 문제의 모범답안을 검토합니다. 유저의 지적이 맞으면 인정하고 고치고, 틀리면 이유를 들어 설명합니다.
-            모범답안을 고칠 때는 설명 뒤에 고친 전체 코드를 ```csharp 코드 블록 하나로 붙입니다. 고치지 않을 때는 코드 블록을 쓰지 않습니다.
+            모범답안을 고칠 때만 설명 뒤에 고친 전체 코드를 ```csharp solution 으로 여는 코드 블록 하나로 붙입니다.
+            예시·일부 코드는 ```csharp 로 쓰고, 고치지 않을 때는 ```csharp solution 블록을 쓰지 않습니다.
 
             # 문제 ({challenge.Theme})
             {challenge.Description}
@@ -117,11 +125,11 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
             """;
 
         var reply = await AskAsync(instructions, conversation, ct);
-        var matches = CodeBlock.Matches(reply);
+        var matches = SolutionBlock.Matches(reply);
         if (matches.Count == 0)
             return new SolutionRevision(reply.Trim(), null);
 
-        var explanation = CodeBlock.Replace(reply, "").Trim();
+        var explanation = SolutionBlock.Replace(reply, "").Trim();
         return new SolutionRevision($"{explanation}\n\n> 고친 코드를 모범답안에 반영했습니다.".Trim(),
             matches[^1].Groups[1].Value.TrimEnd() + "\n");
     }
