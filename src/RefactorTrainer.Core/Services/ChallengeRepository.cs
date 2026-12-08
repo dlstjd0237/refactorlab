@@ -28,6 +28,7 @@ public sealed class ChallengeRepository
 
     /// <summary>
     /// 내장 챌린지 + 지정 폴더의 *.json 사용자 챌린지를 합쳐 로드.
+    /// 같은 Id 의 사용자 챌린지는 내장 챌린지를 대신한다(모범답안을 고쳐 저장한 경우).
     /// 폴더가 없거나 파일이 깨졌으면 조용히 건너뛴다.
     /// </summary>
     public static ChallengeRepository LoadWithUserChallenges(string? userFolder)
@@ -41,7 +42,11 @@ public sealed class ChallengeRepository
                 try
                 {
                     foreach (var c in LoadFile(file))
-                        all.Add(c);
+                    {
+                        int index = all.FindIndex(existing => existing.Id == c.Id);
+                        if (index >= 0) all[index] = c; // 목록 순서는 그대로
+                        else all.Add(c);
+                    }
                 }
                 catch
                 {
@@ -51,6 +56,18 @@ public sealed class ChallengeRepository
         }
 
         return new ChallengeRepository(all);
+    }
+
+    /// <summary>챌린지를 폴더의 {Id}.json 으로 저장한다(있으면 덮어씀).</summary>
+    public static void Save(Challenge challenge, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var options = new JsonSerializerOptions(JsonOptions)
+        {
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        };
+        File.WriteAllText(Path.Combine(folder, challenge.Id + ".json"), JsonSerializer.Serialize(challenge, options));
     }
 
     public static List<Challenge> LoadFile(string path)
@@ -70,8 +87,9 @@ public sealed class ChallengeRepository
         return single is null ? new() : new List<Challenge> { single };
     }
 
+    /// <summary>챌린지가 있는 모드 + 아직 비어 있어도 AI 출제 모드.</summary>
     public IReadOnlyList<string> Modes =>
-        Challenges.Select(c => c.Mode).Distinct().ToList();
+        Challenges.Select(c => c.Mode).Append(ModeInfo.Refactoring2).Distinct().ToList();
 
     public IEnumerable<Challenge> ByMode(string mode) =>
         Challenges.Where(c => c.Mode == mode);

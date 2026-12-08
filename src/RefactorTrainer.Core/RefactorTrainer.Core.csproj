@@ -7,4 +7,8 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\agent-cli-extensions-ai\src\AgentCli.Extensions.AI\AgentCli.Extensions.AI.csproj" />
+  </ItemGroup>
+
 </Project>

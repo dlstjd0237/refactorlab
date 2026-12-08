@@ -1,54 +1,107 @@
-<Window x:Class="RefactorTrainer.App.SettingsWindow"
+<ui:FluentWindow x:Class="RefactorTrainer.App.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="설정" Height="430" Width="560"
-        Background="{StaticResource AppBackground}"
-        FontFamily="Segoe UI, Malgun Gothic"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="설정" Width="580" SizeToContent="Height"
+        FontFamily="{StaticResource UiFont}"
+        ExtendsContentIntoTitleBar="True"
+        WindowBackdropType="Mica"
+        WindowCornerPreference="Round"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
-    <Grid Margin="18">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,12">
-            <TextBlock Text="Claude API 설정" FontSize="18" FontWeight="Bold"
-                       Foreground="{StaticResource TextPrimary}" />
-            <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
-                       Text="Claude 심화 평가를 사용하려면 ANTHROPIC API 키가 필요합니다. 키는 로컬에 평문 저장되므로, 공용 PC에서는 환경변수 ANTHROPIC_API_KEY 사용을 권장합니다." />
-        </StackPanel>
+        <ui:TitleBar Grid.Row="0" Title="설정" ShowMinimize="False" ShowMaximize="False" />
 
-        <StackPanel Grid.Row="1">
-            <TextBlock Text="API 키" Style="{StaticResource PanelLabel}" />
-            <PasswordBox x:Name="PwApiKey" Padding="8,6" FontSize="13" Margin="0,0,0,4" />
-            <TextBlock Text="비워 두면 환경변수 ANTHROPIC_API_KEY를 사용합니다."
-                       Foreground="{StaticResource TextMuted}" FontSize="11" Margin="2,0,0,14" />
-
-            <TextBlock Text="모델 ID" Style="{StaticResource PanelLabel}" />
-            <TextBox x:Name="TbModel" Padding="8,6" FontSize="13" Margin="0,0,0,4" />
-            <TextBlock Text="기본값: claude-opus-4-8 (그 외: claude-sonnet-4-6, claude-haiku-4-5 등)"
-                       Foreground="{StaticResource TextMuted}" FontSize="11" Margin="2,0,0,14" />
-
-            <CheckBox x:Name="CbUseClaude" Content="Claude 심화 평가 사용(기본 활성)"
-                      Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12" />
-
-            <Border Background="#EEF3FF" BorderBrush="#C9D9F7" BorderThickness="1" CornerRadius="6" Padding="10">
+        <StackPanel Grid.Row="1" Margin="20,4,20,0">
+            <ui:Card Padding="16" Margin="0,0,0,10">
                 <StackPanel>
-                    <TextBlock Text="사용자 챌린지 폴더" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" FontSize="12.5" />
-                    <TextBlock x:Name="TbFolder" Foreground="{StaticResource TextMuted}" FontSize="11.5"
-                               TextWrapping="Wrap" Margin="0,3,0,6" />
-                    <TextBlock Text="이 폴더에 *.json 챌린지 파일을 넣으면 내장 챌린지와 함께 로드됩니다."
-                               Foreground="{StaticResource TextMuted}" FontSize="11" TextWrapping="Wrap" />
-                    <Button Content="폴더 열기" Style="{StaticResource BaseButton}" HorizontalAlignment="Left"
-                            Margin="0,8,0,0" Click="OnOpenFolderClick" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <ui:SymbolIcon Symbol="Bot24" Margin="0,0,8,0"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="AI" Style="{StaticResource SectionHeader}" Margin="0" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource PanelLabel}" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="이 PC 에 로그인된 Claude Code · Codex CLI 로 구독을 그대로 씁니다(API 키 필요 없음)." />
+                    <ComboBox x:Name="CbAgent" Margin="0,0,0,6"
+                              DisplayMemberPath="Value" SelectedValuePath="Key" SelectionChanged="OnAgentChanged" />
+                    <DockPanel Margin="0,0,0,12">
+                        <ui:Button DockPanel.Dock="Right" Content="로그인 창 열기" Icon="{ui:SymbolIcon Person24}"
+                                   Click="OnLoginClick" />
+                        <TextBlock x:Name="TbStatus" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </DockPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="150" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="모델" Style="{StaticResource PanelLabel}" />
+                            <ComboBox x:Name="CbModel" IsEditable="True" TextSearch.TextPath="Id"
+                                      SelectionChanged="OnModelChanged" LostFocus="OnModelEdited">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding DisplayName}" />
+                                            <TextBlock Text="{Binding Id}" Margin="8,0,0,0" FontSize="11.5"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Effort (생각 강도)" Style="{StaticResource PanelLabel}" />
+                            <ComboBox x:Name="CbEffort" DisplayMemberPath="Value" SelectedValuePath="Key" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="비워 두면 CLI 기본 모델 · 기본 effort 를 씁니다. 목록은 로그인된 CLI 에서 가져옵니다. effort 가 높을수록 채점·해설이 꼼꼼하지만 느립니다."
+                               FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                 </StackPanel>
-            </Border>
+            </ui:Card>
+
+            <ui:Card Padding="16" Margin="0,0,0,10">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <ui:SymbolIcon Symbol="DarkTheme24" Margin="0,0,8,0"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="테마" Style="{StaticResource SectionHeader}" Margin="0" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="RbSystem" Content="Windows 설정 따라가기" GroupName="Theme" Margin="0,0,16,0" />
+                        <RadioButton x:Name="RbLight" Content="라이트" GroupName="Theme" Margin="0,0,16,0" />
+                        <RadioButton x:Name="RbDark" Content="다크" GroupName="Theme" />
+                    </StackPanel>
+                </StackPanel>
+            </ui:Card>
+
+            <ui:Card Padding="16">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <ui:SymbolIcon Symbol="Folder24" Margin="0,0,8,0"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="문제 저장 폴더" Style="{StaticResource SectionHeader}" Margin="0" />
+                    </StackPanel>
+                    <TextBlock x:Name="TbFolder" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="AI 가 만든 문제와 고친 모범답안이 *.json 으로 저장됩니다. 직접 만든 *.json 을 넣어도 함께 로드됩니다."
+                               FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    <ui:Button Content="폴더 열기" Icon="{ui:SymbolIcon FolderOpen24}" Margin="0,10,0,0"
+                               Click="OnOpenFolderClick" />
+                </StackPanel>
+            </ui:Card>
         </StackPanel>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-            <Button Content="취소" Style="{StaticResource BaseButton}" Click="OnCancelClick" />
-            <Button Content="저장" Style="{StaticResource PrimaryButton}" Margin="0" Click="OnSaveClick" />
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,12,20,18">
+            <ui:Button Content="취소" Click="OnCancelClick" Margin="0,0,8,0" MinWidth="90" />
+            <ui:Button Content="저장" Appearance="Primary" Click="OnSaveClick" MinWidth="90" />
         </StackPanel>
     </Grid>
-</Window>
+</ui:FluentWindow>

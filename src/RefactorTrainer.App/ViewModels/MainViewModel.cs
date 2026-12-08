@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.Text;
 using System.Windows.Input;
+using Microsoft.Extensions.AI;
 using RefactorTrainer.Core.Models;
 using RefactorTrainer.Core.Services;
 
@@ -7,13 +9,20 @@ namespace RefactorTrainer.App.ViewModels;
 
 public sealed record ModeOption(string Id, string Display);
 
+/// <summary>출제할 리팩터링 2판 기법. Technique 이 null 이면 무작위.</summary>
+public sealed record TechniqueOption(string Display, RefactoringTechnique? Technique);
+
+/// <summary>모범답안 대화 한 줄(Text 는 마크다운).</summary>
+public sealed record ChatLine(string Speaker, string Text, bool IsUser, bool IsError = false);
+
 public sealed class MainViewModel : ViewModelBase
 {
     private static readonly Random _rng = new();
     private readonly RuleEvaluator _evaluator = new();
-    private readonly ClaudeClient _claude = new();
     private readonly AppSettings _settings;
     private ChallengeRepository _repo;
+    private readonly List<ChatMessage> _solutionConversation = new();
+    private CancellationTokenSource? _aiCancel;
 
     public MainViewModel(AppSettings settings)
     {
@@ -21,9 +30,13 @@ public sealed class MainViewModel : ViewModelBase
         _repo = ChallengeRepository.LoadWithUserChallenges(AppSettings.UserChallengesFolder);
 
         ResetCommand = new RelayCommand(ResetToOriginal, () => SelectedChallenge != null);
-        EvaluateRulesCommand = new RelayCommand(EvaluateRules, () => SelectedChallenge != null);
-        ToggleSolutionCommand = new RelayCommand(ToggleSolution, () => SelectedChallenge != null);
-        EvaluateAiCommand = new AsyncRelayCommand(EvaluateAiAsync, () => SelectedChallenge != null);
+        EvaluateRulesCommand = new RelayCommand(EvaluateRules, () => SelectedChallenge is { Rules.Count: > 0 });
+        ToggleSolutionCommand = new RelayCommand(ToggleSolution, () => SelectedChallenge != null && (HasRuleResult || HasAiResult));
+        EvaluateAiCommand = new AsyncRelayCommand(EvaluateAiAsync, () => SelectedChallenge != null && !IsBusy);
+        GenerateCommand = new AsyncRelayCommand(GenerateAsync, () => !IsBusy);
+        SendSolutionChatCommand = new AsyncRelayCommand(SendSolutionChatAsync,
+            () => SolutionVisible && !IsBusy && !string.IsNullOrWhiteSpace(SolutionChatInput));
+        CancelAiCommand = new RelayCommand(() => _aiCancel?.Cancel(), () => IsBusy);
         RandomCommand = new RelayCommand(PickRandom);
 
         Modes = new ObservableCollection<ModeOption>(
@@ -31,8 +44,13 @@ public sealed class MainViewModel : ViewModelBase
 
         Challenges = new ObservableCollection<Challenge>();
 
+        Techniques = new[] { new TechniqueOption("🎲 무작위 기법", null) }
+            .Concat(RefactoringCatalog.All.Select(t => new TechniqueOption($"{t.Chapter} · {t.DisplayName}", t)))
+            .ToList();
+        _selectedTechnique = Techniques[0];
+
         SelectedMode = Modes.FirstOrDefault();
-        RefreshApiKeyStatus();
+        _ = RefreshAiStatusAsync();
     }
 
     // ── 모드 / 챌린지 선택 ────────────────────────────────────────
@@ -108,6 +126,18 @@ public sealed class MainViewModel : ViewModelBase
         ClearResults();
     }
 
+    // ── AI 출제 ──────────────────────────────────────────────────
+
+    public IReadOnlyList<TechniqueOption> Techniques { get; }
+
+    private TechniqueOption _selectedTechnique;
+    public TechniqueOption SelectedTechnique { get => _selectedTechnique; set => SetField(ref _selectedTechnique, value); }
+
+    public IReadOnlyList<string> GenerateDifficulties { get; } = new[] { "Easy", "Medium", "Hard" };
+
+    private string _generateDifficulty = "Medium";
+    public string GenerateDifficulty { get => _generateDifficulty; set => SetField(ref _generateDifficulty, value); }
+
     // ── 코드 영역 ────────────────────────────────────────────────
 
     private string _beforeCode = "";
@@ -145,20 +175,37 @@ public sealed class MainViewModel : ViewModelBase
 
     public bool HasWarnings => Warnings.Count > 0;
 
-    // ── AI 결과 ──────────────────────────────────────────────────
+    // ── AI 채점 결과 ─────────────────────────────────────────────
 
     private bool _hasAiResult;
     public bool HasAiResult { get => _hasAiResult; private set => SetField(ref _hasAiResult, value); }
 
+    private bool _hasAiScore;
+    public bool HasAiScore { get => _hasAiScore; private set => SetField(ref _hasAiScore, value); }
+
+    private int _aiScore;
+    public int AiScore { get => _aiScore; private set => SetField(ref _aiScore, value); }
+
+    private string _aiGrade = "";
+    public string AiGrade { get => _aiGrade; private set => SetField(ref _aiGrade, value); }
+
+    private string _aiSummary = "";
+    public string AiSummary { get => _aiSummary; private set => SetField(ref _aiSummary, value); }
+
     private string _aiMarkdown = "";
     public string AiMarkdown { get => _aiMarkdown; private set => SetField(ref _aiMarkdown, value); }
 
-    // ── 정답 보기 ────────────────────────────────────────────────
+    // ── 모범 답안 ────────────────────────────────────────────────
 
     private bool _solutionVisible;
     public bool SolutionVisible { get => _solutionVisible; private set => SetField(ref _solutionVisible, value); }
 
     public string SolutionText => SelectedChallenge?.ReferenceSolution ?? "";
+
+    public ObservableCollection<ChatLine> SolutionChat { get; } = new();
+
+    private string _solutionChatInput = "";
+    public string SolutionChatInput { get => _solutionChatInput; set => SetField(ref _solutionChatInput, value); }
 
     // ── 상태 ─────────────────────────────────────────────────────
 
@@ -176,8 +223,8 @@ public sealed class MainViewModel : ViewModelBase
     private string _statusMessage = "준비됨";
     public string StatusMessage { get => _statusMessage; private set => SetField(ref _statusMessage, value); }
 
-    private string _apiKeyStatus = "";
-    public string ApiKeyStatus { get => _apiKeyStatus; private set => SetField(ref _apiKeyStatus, value); }
+    private string _aiStatus = "";
+    public string AiStatus { get => _aiStatus; private set => SetField(ref _aiStatus, value); }
 
     // ── 커맨드 ───────────────────────────────────────────────────
 
@@ -185,6 +232,9 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand EvaluateRulesCommand { get; }
     public ICommand EvaluateAiCommand { get; }
     public ICommand ToggleSolutionCommand { get; }
+    public ICommand GenerateCommand { get; }
+    public ICommand SendSolutionChatCommand { get; }
+    public ICommand CancelAiCommand { get; }
     public ICommand RandomCommand { get; }
 
     private void ResetToOriginal()
@@ -201,15 +251,18 @@ public sealed class MainViewModel : ViewModelBase
         if (pool.Count == 0) return;
 
         var choice = pool[_rng.Next(pool.Count)];
+        Select(choice.Mode, choice.Id);
+        StatusMessage = $"🎲 랜덤: [{choice.Difficulty}] {choice.Title}";
+    }
 
-        var mode = Modes.FirstOrDefault(m => m.Id == choice.Mode);
+    private void Select(string modeId, string challengeId)
+    {
+        var mode = Modes.FirstOrDefault(m => m.Id == modeId);
         if (mode != null && !Equals(mode, SelectedMode))
             SelectedMode = mode; // ReloadChallengesForMode 트리거
 
-        var target = Challenges.FirstOrDefault(c => c.Id == choice.Id);
+        var target = Challenges.FirstOrDefault(c => c.Id == challengeId);
         if (target != null) SelectedChallenge = target;
-
-        StatusMessage = $"🎲 랜덤: [{choice.Difficulty}] {choice.Title}";
     }
 
     private void EvaluateRules()
@@ -235,53 +288,152 @@ public sealed class MainViewModel : ViewModelBase
         StatusMessage = $"룰 기반 평가 완료 — {result.Score}점 ({result.Grade})";
     }
 
-    private async Task EvaluateAiAsync()
+    /// <summary>AI 호출 공통: 바쁨 표시·중지·오류 메시지.</summary>
+    private async Task RunAiAsync(string busyMessage, Func<AiTrainer, CancellationToken, Task> work, Action<string> onError)
     {
-        if (SelectedChallenge is null) return;
-
-        var apiKey = _settings.ResolveApiKey();
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            AiMarkdown = "⚠️ API 키가 설정되지 않았습니다.\n\n오른쪽 위 '설정' 버튼에서 ANTHROPIC API 키를 입력하거나, 환경변수 ANTHROPIC_API_KEY를 설정한 뒤 다시 시도하세요.";
-            HasAiResult = true;
-            StatusMessage = "API 키 미설정";
-            return;
-        }
-
         IsBusy = true;
-        StatusMessage = $"Claude({_settings.Model})로 평가 중...";
-        AiMarkdown = "";
-        HasAiResult = false;
+        StatusMessage = busyMessage;
+        _aiCancel = new CancellationTokenSource();
         try
         {
-            var text = await _claude.EvaluateAsync(SelectedChallenge, SubmissionCode, apiKey, _settings.Model);
-            AiMarkdown = text;
-            HasAiResult = true;
-            StatusMessage = "Claude 평가 완료";
+            var trainer = new AiTrainer(AiAgent.Create(_settings.Agent).Chat, _settings.Model, _settings.Effort);
+            await work(trainer, _aiCancel.Token);
         }
-        catch (ClaudeApiException ex)
+        catch (OperationCanceledException)
         {
-            AiMarkdown = $"⚠️ {ex.Message}";
-            HasAiResult = true;
-            StatusMessage = "Claude 평가 실패";
+            StatusMessage = "AI 요청을 중지했습니다.";
         }
         catch (Exception ex)
         {
-            AiMarkdown = $"⚠️ 예기치 못한 오류: {ex.Message}";
-            HasAiResult = true;
-            StatusMessage = "Claude 평가 실패";
+            onError(AiAgent.DescribeError(ex));
+            StatusMessage = "AI 요청 실패";
         }
         finally
         {
+            _aiCancel.Dispose();
+            _aiCancel = null;
             IsBusy = false;
         }
     }
 
+    private async Task GenerateAsync()
+    {
+        var technique = SelectedTechnique.Technique ?? RefactoringCatalog.All[_rng.Next(RefactoringCatalog.All.Count)];
+        var difficulty = GenerateDifficulty;
+
+        await RunAiAsync($"✨ '{technique.KoreanName}' {difficulty} 문제를 만드는 중... (1~3분)", async (trainer, ct) =>
+        {
+            var existingTitles = _repo.ByMode(ModeInfo.Refactoring2)
+                .Where(c => c.Theme == technique.DisplayName)
+                .Select(c => c.Title);
+            var challenge = await trainer.GenerateAsync(technique, difficulty, existingTitles, ct);
+
+            ChallengeRepository.Save(challenge, AppSettings.UserChallengesFolder);
+            SelectedDifficulty = AllDifficulties;
+            ReloadRepository(ModeInfo.Refactoring2, challenge.Id);
+            StatusMessage = $"✨ 새 문제를 만들고 저장했습니다: {challenge.Title}";
+        }, error => StatusMessage = $"⚠️ {error}");
+    }
+
+    private async Task EvaluateAiAsync()
+    {
+        if (SelectedChallenge is not { } challenge) return;
+
+        if (CodeSanitizer.Normalize(SubmissionCode) == CodeSanitizer.Normalize(challenge.BeforeCode))
+        {
+            StatusMessage = "원본 코드에서 바뀐 것이 없습니다. 리팩터링한 뒤 제출하세요.";
+            return;
+        }
+
+        HasAiResult = false;
+        HasAiScore = false;
+        var submission = SubmissionCode;
+        await RunAiAsync($"🤖 {AiAgent.Names[_settings.Agent]} 로 채점 중...", async (trainer, ct) =>
+        {
+            var grade = await trainer.GradeAsync(challenge, submission, ct);
+            if (SelectedChallenge != challenge) return;
+
+            AiScore = grade.Score;
+            AiGrade = grade.Grade;
+            AiSummary = grade.Summary;
+            AiMarkdown = FormatExplanation(grade);
+            HasAiScore = true;
+            HasAiResult = true;
+
+            // 성적 → 해설 → 모범답안 순서로 보여 준다.
+            ShowSolution();
+            StatusMessage = $"AI 채점 완료 — {grade.Score}점 ({grade.Grade}). 아래 해설과 모범답안을 확인하세요.";
+        }, error =>
+        {
+            AiMarkdown = $"⚠️ {error}";
+            HasAiResult = true;
+        });
+    }
+
+    private static string FormatExplanation(AiGrade grade)
+    {
+        var text = new StringBuilder();
+        text.AppendLine("#### 잘한 점");
+        foreach (var item in grade.Good) text.AppendLine($"- {item}");
+        text.AppendLine().AppendLine("#### 아쉬운 점 / 놓친 점");
+        foreach (var item in grade.Missing) text.AppendLine($"- {item}");
+        text.AppendLine().AppendLine("---").AppendLine().AppendLine(grade.Explanation);
+        return text.ToString().TrimEnd();
+    }
+
+    private async Task SendSolutionChatAsync()
+    {
+        if (SelectedChallenge is not { } challenge) return;
+
+        var message = SolutionChatInput.Trim();
+        SolutionChatInput = "";
+        _solutionConversation.Add(new ChatMessage(ChatRole.User, message));
+        SolutionChat.Add(new ChatLine("나", message, IsUser: true));
+
+        await RunAiAsync("🤖 모범답안 검토 중...", async (trainer, ct) =>
+        {
+            var revision = await trainer.ReviseSolutionAsync(challenge, _solutionConversation, ct);
+            if (SelectedChallenge != challenge) return;
+
+            _solutionConversation.Add(new ChatMessage(ChatRole.Assistant, revision.Reply));
+            SolutionChat.Add(new ChatLine("AI", revision.Reply, IsUser: false));
+
+            if (revision.RevisedCode is { } code)
+            {
+                challenge.ReferenceSolution = code;
+                ChallengeRepository.Save(challenge, AppSettings.UserChallengesFolder);
+                OnPropertyChanged(nameof(SolutionText));
+                StatusMessage = "📘 모범답안을 고쳐 저장했습니다.";
+            }
+            else
+            {
+                StatusMessage = "AI 답변을 받았습니다(모범답안은 그대로).";
+            }
+        }, error => SolutionChat.Add(new ChatLine("오류", error, IsUser: false, IsError: true)));
+
+        // 답을 못 받은 질문(실패·중지)은 대화에서 빼서 다음 질문에 섞이지 않게 한다.
+        if (_solutionConversation.Count > 0 && _solutionConversation[^1].Role == ChatRole.User)
+            _solutionConversation.RemoveAt(_solutionConversation.Count - 1);
+    }
+
     private void ToggleSolution()
     {
-        SolutionVisible = !SolutionVisible;
+        if (SolutionVisible)
+        {
+            SolutionVisible = false;
+            StatusMessage = "모범 답안을 숨겼습니다.";
+        }
+        else
+        {
+            ShowSolution();
+            StatusMessage = "모범 답안을 표시합니다.";
+        }
+    }
+
+    private void ShowSolution()
+    {
+        SolutionVisible = true;
         OnPropertyChanged(nameof(SolutionText));
-        StatusMessage = SolutionVisible ? "모범 답안을 표시합니다." : "모범 답안을 숨겼습니다.";
     }
 
     private void ClearResults()
@@ -295,39 +447,53 @@ public sealed class MainViewModel : ViewModelBase
         Warnings.Clear();
         OnPropertyChanged(nameof(HasWarnings));
         HasAiResult = false;
+        HasAiScore = false;
         AiMarkdown = "";
         SolutionVisible = false;
+        _solutionConversation.Clear();
+        SolutionChat.Clear();
+        SolutionChatInput = "";
         OnPropertyChanged(nameof(SolutionText));
     }
 
-    /// <summary>설정 창이 닫힌 뒤 호출 — API 키 상태 갱신 및 사용자 챌린지 재로드.</summary>
+    /// <summary>설정 창이 닫힌 뒤 호출 — AI 상태 갱신 및 사용자 챌린지 재로드.</summary>
     public void OnSettingsChanged()
     {
-        RefreshApiKeyStatus();
+        _ = RefreshAiStatusAsync();
+        ReloadRepository(SelectedMode?.Id, SelectedChallenge?.Id);
+    }
 
-        var currentId = SelectedChallenge?.Id;
-        var currentModeId = SelectedMode?.Id;
-
+    private void ReloadRepository(string? modeId, string? challengeId)
+    {
         _repo = ChallengeRepository.LoadWithUserChallenges(AppSettings.UserChallengesFolder);
 
         Modes.Clear();
         foreach (var m in _repo.Modes)
             Modes.Add(new ModeOption(m, ModeInfo.DisplayName(m)));
 
-        SelectedMode = Modes.FirstOrDefault(m => m.Id == currentModeId) ?? Modes.FirstOrDefault();
+        _selectedMode = null; // 같은 모드여도 목록을 새로 채우게
+        SelectedMode = Modes.FirstOrDefault(m => m.Id == modeId) ?? Modes.FirstOrDefault();
 
-        if (currentId != null)
-        {
-            var restore = Challenges.FirstOrDefault(c => c.Id == currentId);
-            if (restore != null) SelectedChallenge = restore;
-        }
+        if (challengeId != null && Challenges.FirstOrDefault(c => c.Id == challengeId) is { } restore)
+            SelectedChallenge = restore;
     }
 
-    private void RefreshApiKeyStatus()
+    private async Task RefreshAiStatusAsync()
     {
-        bool hasKey = !string.IsNullOrWhiteSpace(_settings.ResolveApiKey());
-        ApiKeyStatus = hasKey
-            ? $"API 키: 설정됨 · 모델 {_settings.Model}"
-            : "API 키: 미설정 (Claude 평가 불가)";
+        var name = AiAgent.Names[_settings.Agent];
+        var model = (string.IsNullOrWhiteSpace(_settings.Model) ? "기본 모델" : _settings.Model)
+                    + (string.IsNullOrWhiteSpace(_settings.Effort) ? "" : $" · effort {_settings.Effort}");
+        AiStatus = $"AI: {name} · {model} · 확인 중...";
+        string state;
+        try
+        {
+            var status = await AiAgent.Create(_settings.Agent).GetStatusAsync();
+            state = !status.IsInstalled ? "설치 안 됨" : status.IsLoggedIn ? "로그인됨" : "로그인 필요";
+        }
+        catch (Exception ex)
+        {
+            state = AiAgent.DescribeError(ex);
+        }
+        AiStatus = $"AI: {name} · {model} · {state}";
     }
 }

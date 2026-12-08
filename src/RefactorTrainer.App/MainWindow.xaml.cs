@@ -1,19 +1,24 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using RefactorTrainer.App.Editor;
 using RefactorTrainer.App.ViewModels;
 using RefactorTrainer.Core.Services;
+using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
 
 namespace RefactorTrainer.App;
 
-public partial class MainWindow : Window
+public partial class MainWindow : FluentWindow
 {
     private readonly AppSettings _settings;
     private readonly MainViewModel _vm;
     private CompletionWindow? _completionWindow;
     private bool _syncing;
+    private bool _watchingSystemTheme;
 
     public MainWindow(AppSettings settings)
     {
@@ -26,6 +31,16 @@ public partial class MainWindow : Window
         OriginalView.Text = _vm.BeforeCode;
         SolutionView.Text = _vm.SolutionText;
         Editor.Text = _vm.SubmissionCode;
+
+        ApplicationThemeManager.Changed += (theme, _) =>
+            CodeTheme.Apply(theme == ApplicationTheme.Dark, OriginalView, Editor, SolutionView);
+        Loaded += (_, _) => ApplyTheme();
+
+        _vm.SolutionChat.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add)
+                Dispatcher.BeginInvoke(ResultScroll.ScrollToEnd, System.Windows.Threading.DispatcherPriority.Background);
+        };
 
         Editor.Options.ConvertTabsToSpaces = true;
         Editor.Options.IndentationSize = 4;
@@ -132,6 +147,73 @@ public partial class MainWindow : Window
 
     private static bool IsIdentifierChar(char c) => char.IsLetterOrDigit(c) || c == '_';
 
+    /// <summary>설정의 테마(시스템·라이트·다크)를 적용한다. 시스템이면 Windows 테마 변경도 따라간다.</summary>
+    private void ApplyTheme()
+    {
+        if (_watchingSystemTheme)
+        {
+            SystemThemeWatcher.UnWatch(this);
+            _watchingSystemTheme = false;
+        }
+
+        switch (_settings.Theme)
+        {
+            case AppSettings.ThemeLight:
+                ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.Mica);
+                break;
+            case AppSettings.ThemeDark:
+                ApplicationThemeManager.Apply(ApplicationTheme.Dark, WindowBackdropType.Mica);
+                break;
+            default:
+                ApplicationThemeManager.ApplySystemTheme();
+                SystemThemeWatcher.Watch(this, WindowBackdropType.Mica);
+                _watchingSystemTheme = true;
+                break;
+        }
+        CodeTheme.Apply(ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark, OriginalView, Editor, SolutionView);
+    }
+
+    /// <summary>결과 패널 안 마크다운이 휠을 먹지 않게 바깥 스크롤로 넘긴다.</summary>
+    private static readonly DependencyPropertyDescriptor MarkdownDocument =
+        DependencyPropertyDescriptor.FromProperty(FlowDocumentScrollViewer.DocumentProperty, typeof(FlowDocumentScrollViewer));
+
+    /// <summary>MdXaml 은 목록마다 Circle 기호를 직접 지정하는데 이 글꼴에선 'ɔ' 로 그려져서, 문서가 바뀔 때마다 • 로 바꾼다.</summary>
+    private void OnMarkdownLoaded(object sender, RoutedEventArgs e)
+    {
+        var viewer = (FlowDocumentScrollViewer)sender;
+        MarkdownDocument.RemoveValueChanged(viewer, OnMarkdownDocumentChanged);
+        MarkdownDocument.AddValueChanged(viewer, OnMarkdownDocumentChanged);
+        OnMarkdownDocumentChanged(viewer, EventArgs.Empty);
+    }
+
+    private static void OnMarkdownDocumentChanged(object? sender, EventArgs e)
+    {
+        if (sender is FlowDocumentScrollViewer { Document: { } document })
+            UseDiscMarkers(document.Blocks);
+    }
+
+    private static void UseDiscMarkers(BlockCollection blocks)
+    {
+        foreach (var block in blocks)
+        {
+            if (block is List list)
+            {
+                if (list.MarkerStyle != TextMarkerStyle.Decimal) list.MarkerStyle = TextMarkerStyle.Disc;
+                foreach (var item in list.ListItems) UseDiscMarkers(item.Blocks);
+            }
+            else if (block is Section section)
+            {
+                UseDiscMarkers(section.Blocks);
+            }
+        }
+    }
+
+    private void OnNestedMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        e.Handled = true;
+        ResultScroll.ScrollToVerticalOffset(ResultScroll.VerticalOffset - e.Delta);
+    }
+
     // ── 설정 ─────────────────────────────────────────────────────
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)
@@ -140,6 +222,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true)
         {
             _settings.Save();
+            ApplyTheme();
             _vm.OnSettingsChanged();
         }
     }

@@ -49,7 +49,7 @@ public sealed class RuleEvaluator
 
         if (string.IsNullOrWhiteSpace(submission))
             warnings.Add("빈 코드가 제출되었습니다.");
-        else if (Normalize(submission) == Normalize(challenge.BeforeCode))
+        else if (CodeSanitizer.Normalize(submission) == CodeSanitizer.Normalize(challenge.BeforeCode))
             warnings.Add("제출 코드가 원본과 동일합니다. 아직 리팩토링이 적용되지 않았습니다.");
 
         int score = total == 0 ? 0 : (int)Math.Round(100.0 * earned / total, MidpointRounding.AwayFromZero);
@@ -103,7 +103,4 @@ public sealed class RuleEvaluator
             return false;
         }
     }
-
-    private static string Normalize(string s) =>
-        Regex.Replace(s ?? "", @"\s+", " ").Trim();
 }

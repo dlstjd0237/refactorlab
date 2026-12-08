@@ -2,71 +2,79 @@
 
 게임 클라이언트 개발자(Unity C# / axmol C++)가 **최적화**와 **코드 가독성·구조** 실력을 기르도록 만든 데스크톱 훈련 프로그램입니다.
 
-흐름은 단순합니다:
+흐름:
 
-1. **모드 선택** — 최적화 / 가독성 / 구조(설계) / 안전성·버그 / 자료구조·메모리
-2. 프로그램이 **리팩토링 전 원본 코드**를 보여줌
-3. 유저가 오른쪽 에디터에서 **직접 리팩토링** 후 **제출**
-4. 프로그램이 **채점** — 무엇이 좋았고, 무엇이 부족했으며, **왜(원리)** 더 좋은지 해설
+1. 문제를 고릅니다 — 내장 문제(최적화 / 가독성 / 구조 / 안전성 / 자료구조) 또는 **AI 가 「리팩터링 2판」 기법으로 새로 만든 문제**
+2. 원본 코드를 보고 오른쪽 에디터에서 **직접 리팩토링**
+3. **AI 채점·해설** → 성적 → 해설 → 모범답안 순서로 받습니다
+4. 모범답안이 이상하면 **AI 와 이야기해 고칩니다**(고친 답은 바로 저장)
 
-평가는 두 가지를 함께 제공합니다.
-
-- **룰 기반 평가 (오프라인)** — API 키 없이 즉시. 각 챌린지의 핵심 포인트를 정규식으로 검사해 점수·통과/실패·원리 해설을 보여줍니다.
-- **Claude 심화 평가 (선택)** — ANTHROPIC API 키가 있으면 Claude가 제출 코드를 시니어 리뷰어처럼 자유 평가하고 원리를 설명합니다.
+AI 는 이 PC 에 로그인된 **Claude Code**(Claude 구독) 또는 **Codex**(ChatGPT 구독) CLI 를 그대로 씁니다. API 키가 필요 없습니다.
 
 ---
 
-## 실행 파일 (.exe)
+## 빠른 시작
 
-`publish/standalone/RefactorTrainer.exe` — **자체 포함(self-contained) 단일 실행 파일**입니다(약 69 MB).
-.NET 설치 없이 더블클릭으로 바로 실행됩니다. 다른 PC로 복사해도 동작합니다(Windows x64).
-
-## 빌드 & 실행
-
-요구사항: .NET 8 SDK (Windows). WPF 앱이라 Windows 전용입니다.
+요구사항: Windows, .NET 8 SDK, AI 기능을 쓰려면 [Claude Code](https://docs.claude.com/en/docs/claude-code) 또는 [Codex CLI](https://github.com/openai/codex) 설치·로그인.
 
 ```powershell
-# 솔루션 빌드
-dotnet build RefactorTrainer.slnx -c Release
-
-# 앱 실행
+git clone --recursive https://github.com/dlstjd0237/refactorlab.git   # AI 라이브러리가 서브모듈
+cd refactorlab
 dotnet run --project src/RefactorTrainer.App -c Release
+```
 
-# 단일 exe 다시 만들기 (자체 포함)
+이미 받았다면 `git submodule update --init` 으로 서브모듈을 받으세요.
+
+단일 exe 만들기(자체 포함, .NET 설치 없이 실행):
+
+```powershell
 dotnet publish src/RefactorTrainer.App -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
   -o publish/standalone
 ```
 
-또는 Visual Studio / Rider에서 `RefactorTrainer.slnx`를 열고 `RefactorTrainer.App`을 시작 프로젝트로 실행하세요.
-
-### 코드 에디터 (IDE 스타일)
-
-리팩토링 에디터는 [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) 기반입니다.
-
-- **구문 강조(syntax highlighting)** — C# 문법 색상. 원본/모범답안 뷰에도 적용.
-- **줄 번호** 표시.
-- **자동완성** — 글자를 입력하면 자동으로, 또는 **Ctrl+Space** 로 호출. C# 키워드 + 자주 쓰는 Unity API(`GetComponent`, `sqrMagnitude`, `MonoBehaviour` 등) + 현재 코드의 식별자를 제안하며, 일부 항목은 설명/팁을 함께 보여줍니다.
-
 ---
 
 ## 사용법
 
-1. 상단에서 **모드**·**챌린지**·**난이도 필터**(전체/Easy/Medium/Hard)를 고릅니다.
-2. 가운데 왼쪽 **원본 코드(읽기 전용)** 를 참고해, 오른쪽 **내 리팩토링** 에디터에서 코드를 고칩니다.
-3. 하단 버튼:
-   - **🎲 랜덤** — 난이도 필터를 존중하며 전체 챌린지 중 하나를 무작위로 골라 바로 로드(모드도 자동 전환).
-   - **✓ 룰 기반 평가** — 즉시 채점(오프라인).
-   - **🤖 Claude 평가** — Claude가 심화 평가(API 키 필요).
-   - **📘 모범 답안 보기/숨기기** — 참고용 모범 답안 토글.
-   - **↺ 원본으로 리셋** — 에디터를 원본 코드로 되돌림.
-4. 오른쪽 **평가 결과** 패널에서 점수 / ✅잘한 점 / ⚠️놓친 점 / 💡원리 / 🤖Claude 평가를 확인합니다.
+### 화면
 
-### Claude 심화 평가 설정
+| 위치 | 내용 |
+|---|---|
+| 왼쪽 | 모드 · 난이도 필터 · 문제 목록, 맨 아래 **AI 출제** |
+| 가운데 | 문제 설명, 원본 코드(읽기 전용) · 내 리팩토링(편집), 아래 버튼 |
+| 오른쪽 | 결과: AI 점수 → 룰 점수 → 해설 → 모범답안 → 모범답안 대화 |
 
-`⚙ 설정` 창에서 **ANTHROPIC API 키**와 **모델 ID**(기본 `claude-opus-4-8`)를 입력합니다.
+### AI 출제 (리팩터링 2판)
 
-- 키는 `%APPDATA%\RefactorTrainer\settings.json`에 **평문 저장**됩니다. 공용 PC라면 키를 비워 두고 환경변수 `ANTHROPIC_API_KEY`를 쓰세요(설정값이 비면 환경변수로 폴백).
+왼쪽 아래에서 기법(6~12장 카탈로그 66개, 또는 무작위)과 난이도를 고르고 **문제 만들기**를 누릅니다(1~3분).
+AI 가 Unity C# 원본 코드 · 문제 설명 · 채점 기준 · **AI 가 생각한 정답**을 함께 만들고,
+`%APPDATA%\RefactorTrainer\challenges\r2-<날짜>.json` 으로 저장합니다. 모드 「리팩터링 2판 (AI 출제)」에 쌓입니다.
+
+### 채점 · 해설 · 모범답안
+
+- **AI 채점 · 해설** — 원본에서 바뀐 게 있어야 제출됩니다. 점수(0~100)와 잘한 점 · 아쉬운 점 · 해설(해당 기법의 동기와 절차)을 보여 주고, 이어서 모범답안을 엽니다.
+- **룰 기반 평가** — 내장 문제만. API 없이 정규식 규칙으로 즉시 채점합니다.
+- **모범 답안** — 채점한 뒤에만 열립니다(먼저 풀어 보도록).
+- 내장 문제는 이미 정답이 있으므로 AI 는 채점·해설만 합니다.
+
+### 모범답안 대화
+
+모범답안 아래 입력칸에 이상한 점을 적으면 AI 가 검토합니다. 맞으면 고친 코드를 모범답안에 반영하고 바로 저장합니다(틀린 지적이면 이유를 설명하고 그대로 둡니다).
+내장 문제의 모범답안을 고치면 같은 Id 의 JSON 이 저장 폴더에 생기고, 다음 실행부터 그 답을 씁니다(지우면 원래대로).
+
+### 설정 (⚙)
+
+- **AI** — Claude Code / Codex, 로그인 상태 확인, [로그인 창 열기]
+- **모델 · Effort(생각 강도)** — 로그인된 CLI 에서 모델 목록과 모델별 effort 단계(low ~ max)를 가져옵니다. 비우면 CLI 기본값. effort 가 높을수록 꼼꼼하지만 느립니다.
+- **테마** — Windows 설정 따라가기 / 라이트 / 다크
+- **문제 저장 폴더** — AI 가 만든 문제와 고친 모범답안. 직접 만든 `*.json` 을 넣어도 함께 로드됩니다(스키마: [`docs/sample-challenge.json`](docs/sample-challenge.json), `rules[].kind` = `addGoodPattern` · `removeAntiPattern` · `replace`).
+
+설정은 `%APPDATA%\RefactorTrainer\settings.json` 에 저장됩니다.
+
+### 코드 에디터
+
+[AvalonEdit](https://github.com/icsharpcode/AvalonEdit) 기반: C# 구문 강조(VS Code Dark+/Light+ 색), 줄 번호, 자동완성(입력 시 자동 또는 **Ctrl+Space** — C# 키워드 + Unity API + 현재 코드 식별자).
 
 ---
 
@@ -99,29 +107,19 @@ dotnet publish src/RefactorTrainer.App -c Release -r win-x64 --self-contained tr
 
 ---
 
-## 사용자 챌린지 추가
-
-`설정 → 사용자 챌린지 폴더 → 폴더 열기` 로 열리는 폴더(`%APPDATA%\RefactorTrainer\challenges`)에
-`*.json` 파일을 넣으면 내장 챌린지와 함께 로드됩니다. 한 파일에 객체 하나 또는 배열 모두 가능합니다.
-
-스키마와 예시는 [`docs/sample-challenge.json`](docs/sample-challenge.json)을 참고하세요.
-
-`rules[].kind` 값: `addGoodPattern`(권장 패턴이 있으면 통과), `removeAntiPattern`(안티패턴이 없으면 통과), `replace`(권장 패턴이 있고 안티패턴이 없어야 통과).
-
----
-
 ## 구성
 
 | 프로젝트 | 역할 |
 |---|---|
-| `RefactorTrainer.Core` | 챌린지 데이터, 룰 기반 평가기, Claude API 클라이언트, 설정. WPF 비의존 → 재사용·테스트 가능. 외부 NuGet 의존성 0. |
-| `RefactorTrainer.App` | WPF 데스크톱 UI (MVVM). |
-| `RefactorTrainer.SelfTest` | 모든 내장 챌린지의 룰이 "모범답안=100점 / 원본=저점"을 만족하는지 기계 검증. |
+| `RefactorTrainer.Core` | 챌린지 데이터·저장, 룰 기반 평가기, AI 출제·채점·모범답안 대화(`AiTrainer`), 리팩터링 2판 카탈로그, 설정. WPF 비의존. |
+| `RefactorTrainer.App` | WPF 데스크톱 UI (MVVM, [WPF-UI](https://github.com/lepoco/wpfui) Fluent 테마, [MdXaml](https://github.com/whistyun/MdXaml) 마크다운). |
+| `RefactorTrainer.SelfTest` | 내장 챌린지 룰 검증 + 가짜 AI 답으로 출제·채점·모범답안 수정·저장 검증. |
+| `external/agent-cli-extensions-ai` | 로그인된 Claude Code·Codex CLI 를 `IChatClient` 로 쓰는 라이브러리(서브모듈). |
 
 ### 자체 점검
 
 ```powershell
-# 룰 정규식 무결성 검증 (모범답안 100점 / 원본 저점)
+# 룰 무결성 + AI 출제·채점·저장 검증 (AI 호출 없음)
 dotnet run --project src/RefactorTrainer.SelfTest
 
 # 앱 시작 무결성 검증 (창 구성·렌더 후 즉시 종료, exit 0이면 정상)
@@ -132,6 +130,6 @@ dotnet run --project src/RefactorTrainer.App -- --smoke
 
 ## 평가 원리 메모
 
-- **룰 기반**은 빠르고 결정적이지만 "정해진 포인트"만 봅니다. 정규식 휴리스틱이라 의도는 같아도 표현이 다르면 놓칠 수 있습니다 — 그래서 보조로 Claude 평가를 둡니다.
-- **Claude 평가**는 자유로운 리팩토링도 맥락으로 이해하고 회귀·트레이드오프까지 짚지만, API 호출 비용/지연이 있습니다.
+- **룰 기반**은 빠르고 결정적이지만 "정해진 포인트"만 봅니다. 정규식 휴리스틱이라 의도는 같아도 표현이 다르면 놓칠 수 있습니다.
+- **AI 채점**은 자유로운 리팩토링도 맥락으로 이해하고 회귀·트레이드오프까지 짚지만, 같은 제출도 몇 점씩 달라질 수 있고 한 번에 20~60초 걸립니다.
 - 두 방식을 함께 보면 "객관적 체크리스트 + 전문가 리뷰"를 동시에 얻습니다.

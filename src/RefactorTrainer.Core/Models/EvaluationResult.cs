@@ -29,7 +29,9 @@ public sealed class EvaluationResult
 
     public string Summary { get; init; } = "";
 
-    public string Grade => Score switch
+    public string Grade => GradeFor(Score);
+
+    public static string GradeFor(int score) => score switch
     {
         >= 90 => "탁월함",
         >= 75 => "좋음",

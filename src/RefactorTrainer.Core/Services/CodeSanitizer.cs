@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Text;
 
 namespace RefactorTrainer.Core.Services;
@@ -89,4 +90,8 @@ public static class CodeSanitizer
 
         return sb.ToString();
     }
+
+    /// <summary>공백을 하나로 모아 비교용 문자열로 만든다.</summary>
+    public static string Normalize(string s) =>
+        Regex.Replace(s ?? "", @"\s+", " ").Trim();
 }

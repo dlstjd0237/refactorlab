@@ -1,0 +1,156 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.AI;
+using RefactorTrainer.Core.Models;
+
+namespace RefactorTrainer.Core.Services;
+
+public sealed class AiAnswerFormatException(string message) : Exception(message);
+
+/// <summary>Reply 는 코드 블록을 뺀 설명(대화창용), RevisedCode 는 고친 전체 코드(없으면 null).</summary>
+public sealed record SolutionRevision(string Reply, string? RevisedCode);
+
+/// <summary>리팩터링 2판 기준으로 AI 가 문제를 내고, 채점·해설하고, 모범답안을 함께 고친다.</summary>
+public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort = null)
+{
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly Regex CodeBlock = new(@"```[ \t]*(?:csharp|cs|c#)?[ \t]*\r?\n([\s\S]*?)```", RegexOptions.IgnoreCase);
+
+    private const string Persona =
+        """
+        당신은 마틴 파울러 「리팩터링 2판」을 깊이 이해하는 시니어 Unity(C#) 게임 클라이언트 개발자이자 리팩터링 코치입니다.
+        모든 설명은 한국어로 합니다. 책의 예제 코드를 그대로 옮기지 말고, 책의 기법(동기·절차)을 게임 클라이언트 코드에 적용한 새 코드를 씁니다.
+        """;
+
+    public async Task<Challenge> GenerateAsync(RefactoringTechnique technique, string difficulty,
+        IEnumerable<string> existingTitles, CancellationToken ct = default)
+    {
+        var prompt =
+            $$"""
+            「리팩터링 2판」의 '{{technique.DisplayName}}'({{technique.Chapter}}) 기법을 연습하는 문제를 하나 만드세요.
+
+            조건:
+            - 난이도: {{difficulty}} (Easy = 30줄 안팎·한 번 적용, Medium = 40~70줄·관련 기법 1~2개 함께, Hard = 70~120줄·여러 단계)
+            - 코드: Unity C# (MonoBehaviour·게임 로직 등 실제 게임 클라이언트에 있을 법한 코드). 컴파일 가능한 완결된 코드.
+            - beforeCode 에는 이 기법이 필요한 코드 냄새가 분명히 있어야 합니다. 주석으로 답을 알려 주지 마세요.
+            - referenceSolution 은 이 기법을 책의 절차대로 적용한 결과이며, 동작은 beforeCode 와 같아야 합니다.
+            - description 에는 상황, 무엇이 불편한지(코드 냄새), 리팩터링 목표를 씁니다. 기법 이름은 밝혀도 되지만 정답 코드는 쓰지 마세요.
+            - rubric 에는 채점 항목을 배점(합계 100)과 함께 줄마다 씁니다.
+            - 이미 있는 문제와 겹치지 않게: {{string.Join(", ", existingTitles.DefaultIfEmpty("(없음)"))}}
+
+            아래 JSON 객체 하나만 답하세요(다른 글 없이):
+            {"title": "...", "summary": "한 줄 요약", "description": "...", "beforeCode": "...", "referenceSolution": "...", "rubric": "..."}
+            """;
+
+        var challenge = ParseJson<Challenge>(await AskAsync(Persona, [new ChatMessage(ChatRole.User, prompt)], ct));
+        if (string.IsNullOrWhiteSpace(challenge.BeforeCode) || string.IsNullOrWhiteSpace(challenge.ReferenceSolution))
+            throw new AiAnswerFormatException("AI 가 만든 문제에 원본 코드나 정답이 비어 있습니다. 다시 만들어 보세요.");
+
+        challenge.Id = $"r2-{DateTime.Now:yyyyMMdd-HHmmss}";
+        challenge.Mode = ModeInfo.Refactoring2;
+        challenge.Theme = technique.DisplayName;
+        challenge.Difficulty = difficulty;
+        return challenge;
+    }
+
+    public async Task<AiGrade> GradeAsync(Challenge challenge, string submission, CancellationToken ct = default)
+    {
+        var prompt =
+            $$"""
+            유저가 아래 문제를 리팩터링해 제출했습니다. 채점하고 해설하세요.
+
+            # 문제 ({{ModeInfo.DisplayName(challenge.Mode)}} · {{challenge.Theme}} · {{challenge.Difficulty}})
+            {{challenge.Description}}
+
+            ## 채점 기준
+            {{challenge.Rubric}}
+
+            ## 원본 코드
+            ```csharp
+            {{challenge.BeforeCode}}
+            ```
+
+            ## 출제자 정답 (참고용: 다르게 풀어도 의도를 달성했고 동작이 같으면 인정)
+            ```csharp
+            {{challenge.ReferenceSolution}}
+            ```
+
+            ## 유저 제출
+            ```csharp
+            {{submission}}
+            ```
+
+            채점 원칙: 동작이 바뀌었거나 컴파일되지 않을 코드면 크게 감점하고 지적합니다. 과하게 칭찬하지 않습니다.
+            explanation 은 마크다운으로, 해당하는 「리팩터링 2판」 기법 이름과 그 기법의 절차·동기를 근거로 왜 그렇게 고치는지 원리를 설명합니다.
+            정답 코드 전체는 explanation 에 쓰지 마세요(모범답안은 따로 보여 줍니다).
+
+            아래 JSON 객체 하나만 답하세요(다른 글 없이):
+            {"score": 0~100 정수, "summary": "한 줄 총평", "good": ["잘한 점", ...], "missing": ["아쉬운 점", ...], "explanation": "..."}
+            """;
+
+        var grade = ParseJson<AiGrade>(await AskAsync(Persona, [new ChatMessage(ChatRole.User, prompt)], ct));
+        return grade with { Score = Math.Clamp(grade.Score, 0, 100) };
+    }
+
+    /// <summary>모범답안에 대한 대화. 수정본이 오면 RevisedCode 에 담는다.</summary>
+    public async Task<SolutionRevision> ReviseSolutionAsync(Challenge challenge, IReadOnlyList<ChatMessage> conversation,
+        CancellationToken ct = default)
+    {
+        var instructions =
+            $"""
+            {Persona}
+            지금은 유저와 함께 아래 문제의 모범답안을 검토합니다. 유저의 지적이 맞으면 인정하고 고치고, 틀리면 이유를 들어 설명합니다.
+            모범답안을 고칠 때는 설명 뒤에 고친 전체 코드를 ```csharp 코드 블록 하나로 붙입니다. 고치지 않을 때는 코드 블록을 쓰지 않습니다.
+
+            # 문제 ({challenge.Theme})
+            {challenge.Description}
+
+            ## 원본 코드
+            ```csharp
+            {challenge.BeforeCode}
+            ```
+
+            ## 지금 모범답안
+            ```csharp
+            {challenge.ReferenceSolution}
+            ```
+            """;
+
+        var reply = await AskAsync(instructions, conversation, ct);
+        var matches = CodeBlock.Matches(reply);
+        if (matches.Count == 0)
+            return new SolutionRevision(reply.Trim(), null);
+
+        var explanation = CodeBlock.Replace(reply, "").Trim();
+        return new SolutionRevision($"{explanation}\n\n> 고친 코드를 모범답안에 반영했습니다.".Trim(),
+            matches[^1].Groups[1].Value.TrimEnd() + "\n");
+    }
+
+    private async Task<string> AskAsync(string instructions, IEnumerable<ChatMessage> messages, CancellationToken ct)
+    {
+        var options = new ChatOptions
+        {
+            Instructions = instructions,
+            ModelId = string.IsNullOrWhiteSpace(modelId) ? null : modelId,
+        };
+        if (!string.IsNullOrWhiteSpace(effort))
+            options.AdditionalProperties = new AdditionalPropertiesDictionary { ["effort"] = effort };
+        var response = await chat.GetResponseAsync(messages, options, ct);
+        return response.Text;
+    }
+
+    /// <summary>답에서 가장 바깥 JSON 객체를 꺼낸다(코드 블록·앞뒤 글이 붙어 와도 됨).</summary>
+    internal static T ParseJson<T>(string answer)
+    {
+        int start = answer.IndexOf('{'), end = answer.LastIndexOf('}');
+        try
+        {
+            if (start >= 0 && end > start && JsonSerializer.Deserialize<T>(answer[start..(end + 1)], JsonOptions) is { } value)
+                return value;
+        }
+        catch (JsonException)
+        {
+        }
+        throw new AiAnswerFormatException("AI 답을 읽지 못했습니다(JSON 형식 아님). 다시 시도하세요.");
+    }
+}

@@ -50,10 +50,12 @@ foreach (var c in all)
     }
 }
 
+failures += await AiChecks.RunAsync();
+
 Console.WriteLine();
 if (failures == 0)
 {
-    Console.WriteLine("모든 챌린지 검증 통과 ✓");
+    Console.WriteLine("모든 검증 통과 ✓");
     return 0;
 }
 
