@@ -179,3 +179,9 @@ dotnet run --project src/RefactorTrainer.App -- --smoke
 - **Rule-based** checks are fast and deterministic but only look at fixed points. They are regex heuristics, so a different way of writing the same idea can be missed.
 - **AI grading** understands free-form refactoring in context and points out regressions and trade-offs, but the same submission can vary by a few points, and each grading takes 20–60 seconds.
 - Together they give you an objective checklist and an expert review at once.
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 dlstjd0237. The bundled `external/AgentCli.Extensions.AI` is also MIT.
