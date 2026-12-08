@@ -18,12 +18,10 @@ AI 는 이 PC 에 로그인된 **Claude Code**(Claude 구독) 또는 **Codex**(C
 요구사항: Windows, .NET 8 SDK, AI 기능을 쓰려면 [Claude Code](https://docs.claude.com/en/docs/claude-code) 또는 [Codex CLI](https://github.com/openai/codex) 설치·로그인.
 
 ```powershell
-git clone --recursive https://github.com/dlstjd0237/refactorlab.git   # AI 라이브러리가 서브모듈
+git clone https://github.com/dlstjd0237/refactorlab.git
 cd refactorlab
 dotnet run --project src/RefactorTrainer.App -c Release
 ```
-
-이미 받았다면 `git submodule update --init` 으로 서브모듈을 받으세요.
 
 단일 exe 만들기(자체 포함, .NET 설치 없이 실행):
 
@@ -122,7 +120,7 @@ AI 가 예시로 보여 주는 코드는 대화에만 남고, 모범답안을 �
 | `RefactorTrainer.Core` | 챌린지 데이터·저장, 룰 기반 평가기, AI 출제·채점·모범답안 대화(`AiTrainer`), 리팩터링 2판 카탈로그, 설정. WPF 비의존. |
 | `RefactorTrainer.App` | WPF 데스크톱 UI (MVVM, [WPF-UI](https://github.com/lepoco/wpfui) Fluent 테마, [MdXaml](https://github.com/whistyun/MdXaml) 마크다운). |
 | `RefactorTrainer.SelfTest` | 내장 챌린지 룰 검증 + 가짜 AI 답으로 출제·채점·모범답안 수정·저장 검증. |
-| `external/agent-cli-extensions-ai` | 로그인된 Claude Code·Codex CLI 를 `IChatClient` 로 쓰는 라이브러리(서브모듈). |
+| `external/AgentCli.Extensions.AI` | 로그인된 Claude Code·Codex CLI 를 `IChatClient` 로 쓰는 라이브러리(소스 포함, MIT). |
 
 ### 자체 점검
 
