@@ -1,8 +1,9 @@
 namespace RefactorTrainer.Core.Services;
 
-public sealed record RefactoringTechnique(string Chapter, string KoreanName, string EnglishName)
+/// <summary>출제 단위 기법. Chapter 는 묶음(장·분류), Details 는 출제 팩이 AI 에게 주는 설명(없으면 빈 값).</summary>
+public sealed record RefactoringTechnique(string Chapter, string KoreanName, string EnglishName, string Details = "")
 {
-    public string DisplayName => $"{KoreanName} ({EnglishName})";
+    public string DisplayName => string.IsNullOrWhiteSpace(EnglishName) ? KoreanName : $"{KoreanName} ({EnglishName})";
 }
 
 /// <summary>마틴 파울러 「리팩터링 2판」 카탈로그(6~12장)의 기법 이름.</summary>

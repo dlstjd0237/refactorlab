@@ -28,6 +28,7 @@ public partial class SettingsWindow : FluentWindow
         CbAgent.ItemsSource = AiAgent.Names;
         CbAgent.SelectedValue = _settings.Agent;
         TbFolder.Text = AppSettings.UserChallengesFolder;
+        TbPacksFolder.Text = AppSettings.PacksFolder;
         RbLight.IsChecked = _settings.Theme == AppSettings.ThemeLight;
         RbDark.IsChecked = _settings.Theme == AppSettings.ThemeDark;
         RbSystem.IsChecked = RbLight.IsChecked != true && RbDark.IsChecked != true;
@@ -115,20 +116,34 @@ public partial class SettingsWindow : FluentWindow
 
     private void OnCancelClick(object sender, RoutedEventArgs e) => DialogResult = false;
 
-    private void OnOpenFolderClick(object sender, RoutedEventArgs e)
+    private void OnOpenFolderClick(object sender, RoutedEventArgs e) => OpenInExplorer(AppSettings.UserChallengesFolder, isFolder: true);
+
+    private void OnOpenPacksFolderClick(object sender, RoutedEventArgs e) => OpenInExplorer(AppSettings.PacksFolder, isFolder: true);
+
+    /// <summary>packs\solid\PACK.md 예시를 만들고(있으면 그대로) 연다. 창을 닫으면 팩 목록에 반영된다.</summary>
+    private void OnCreateSamplePackClick(object sender, RoutedEventArgs e)
     {
         try
         {
-            Directory.CreateDirectory(AppSettings.UserChallengesFolder);
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = AppSettings.UserChallengesFolder,
-                UseShellExecute = true
-            });
+            OpenInExplorer(TrainingPacks.CreateSample(AppSettings.PacksFolder), isFolder: false);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"폴더를 열지 못했습니다: {ex.Message}", "설정",
+            MessageBox.Show(this, $"예시 팩을 만들지 못했습니다: {ex.Message}", "설정",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OpenInExplorer(string path, bool isFolder)
+    {
+        try
+        {
+            if (isFolder) Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"열지 못했습니다: {ex.Message}", "설정",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

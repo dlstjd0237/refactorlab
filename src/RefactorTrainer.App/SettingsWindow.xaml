@@ -97,6 +97,25 @@
                                Click="OnOpenFolderClick" />
                 </StackPanel>
             </ui:Card>
+
+            <ui:Card Padding="16" Margin="0,12,0,0">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <ui:SymbolIcon Symbol="BookAdd24" Margin="0,0,8,0"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="출제 팩 폴더" Style="{StaticResource SectionHeader}" Margin="0" />
+                    </StackPanel>
+                    <TextBlock x:Name="TbPacksFolder" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               Text="스킬을 추가하듯 하위 폴더 하나에 PACK.md 하나를 넣으면 AI 출제 기준이 늘어납니다. 머리말(name, description) 아래에 AI 지침을 쓰고, '## 항목 이름'마다 문제를 낼 항목을 적습니다. 예시 팩을 만들어 열어 보세요." />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <ui:Button Content="폴더 열기" Icon="{ui:SymbolIcon FolderOpen24}" Click="OnOpenPacksFolderClick" />
+                        <ui:Button Content="예시 팩 만들기" Icon="{ui:SymbolIcon DocumentAdd24}" Margin="8,0,0,0"
+                                   Click="OnCreateSamplePackClick" />
+                    </StackPanel>
+                </StackPanel>
+            </ui:Card>
         </StackPanel>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,12,20,18">

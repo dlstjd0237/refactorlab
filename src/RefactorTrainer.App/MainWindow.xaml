@@ -231,12 +231,20 @@
                             Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <ui:SymbolIcon Symbol="Sparkle24" Margin="0,0,6,0"
-                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                <TextBlock Text="AI 출제 · 리팩터링 2판" FontWeight="SemiBold" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                            </StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Padding="6,2"
+                                           Command="{Binding ReloadPacksCommand}" Icon="{ui:SymbolIcon ArrowClockwise24}"
+                                           ToolTip="출제 팩 다시 읽기 (packs 폴더의 PACK.md)" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Sparkle24" Margin="0,0,6,0"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <TextBlock Text="AI 출제" FontWeight="SemiBold" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <ComboBox ItemsSource="{Binding Packs}" SelectedItem="{Binding SelectedPack}"
+                                      DisplayMemberPath="Name" Margin="0,0,0,6"
+                                      ToolTip="출제 기준(팩). 설정 ⚙ 의 출제 팩 폴더에 PACK.md 를 넣으면 늘어납니다." />
                             <ComboBox ItemsSource="{Binding Techniques}" SelectedItem="{Binding SelectedTechnique}"
                                       DisplayMemberPath="Display" Margin="0,0,0,6" />
                             <DockPanel>

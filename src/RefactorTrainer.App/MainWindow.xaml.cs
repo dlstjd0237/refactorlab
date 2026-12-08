@@ -237,5 +237,9 @@ public partial class MainWindow : FluentWindow
             ApplyTheme();
             _vm.OnSettingsChanged();
         }
+        else
+        {
+            _vm.ReloadPacksCommand.Execute(null); // 취소해도 그사이 만든 예시 팩은 보이게
+        }
     }
 }

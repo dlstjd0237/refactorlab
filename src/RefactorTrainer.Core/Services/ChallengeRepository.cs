@@ -94,9 +94,23 @@ public sealed class ChallengeRepository
         return single is null ? new() : new List<Challenge> { single };
     }
 
-    /// <summary>챌린지가 있는 모드 + 아직 비어 있어도 AI 출제 모드.</summary>
-    public IReadOnlyList<string> Modes =>
-        Challenges.Select(c => c.Mode).Append(ModeInfo.Refactoring2).Distinct().ToList();
+    /// <summary>
+    /// 챌린지가 있는 모드 + 아직 비어 있어도 AI 출제 모드(리팩터링 2판, 읽어 둔 출제 팩).
+    /// 순서: 내장 모드 → 리팩터링 2판 → 출제 팩(팩 순서) → 팩이 사라진 문제의 모드.
+    /// </summary>
+    public IReadOnlyList<string> Modes
+    {
+        get
+        {
+            var used = Challenges.Select(c => c.Mode).Distinct().ToList();
+            return used.Where(m => m != ModeInfo.Refactoring2 && !ModeInfo.IsPackMode(m))
+                .Append(ModeInfo.Refactoring2)
+                .Concat(ModeInfo.PackModes)
+                .Concat(used.Where(ModeInfo.IsPackMode))
+                .Distinct()
+                .ToList();
+        }
+    }
 
     public IEnumerable<Challenge> ByMode(string mode) =>
         Challenges.Where(c => c.Mode == mode);

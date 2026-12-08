@@ -9,7 +9,7 @@ namespace RefactorTrainer.App.ViewModels;
 
 public sealed record ModeOption(string Id, string Display);
 
-/// <summary>출제할 리팩터링 2판 기법. Technique 이 null 이면 무작위.</summary>
+/// <summary>출제할 기법(항목). Technique 이 null 이면 팩 안에서 무작위.</summary>
 public sealed record TechniqueOption(string Display, RefactoringTechnique? Technique);
 
 /// <summary>모범답안 대화 한 줄(Text 는 마크다운).</summary>
@@ -36,6 +36,7 @@ public sealed class MainViewModel : ViewModelBase
     public MainViewModel(AppSettings settings)
     {
         _settings = settings;
+        LoadPacks(); // 모드 이름표에 팩이 필요하므로 문제보다 먼저
         _repo = ChallengeRepository.LoadWithUserChallenges(AppSettings.UserChallengesFolder);
 
         ResetCommand = new RelayCommand(ResetToOriginal, () => SelectedChallenge != null);
@@ -47,16 +48,12 @@ public sealed class MainViewModel : ViewModelBase
             () => SolutionVisible && !IsBusy && !string.IsNullOrWhiteSpace(SolutionChatInput));
         CancelAiCommand = new RelayCommand(() => _aiCancel?.Cancel(), () => IsBusy);
         RandomCommand = new RelayCommand(PickRandom);
+        ReloadPacksCommand = new RelayCommand(ReloadPacks, () => !IsBusy);
 
         Modes = new ObservableCollection<ModeOption>(
             _repo.Modes.Select(m => new ModeOption(m, ModeInfo.DisplayName(m))));
 
         Challenges = new ObservableCollection<Challenge>();
-
-        Techniques = new[] { new TechniqueOption("🎲 무작위 기법", null) }
-            .Concat(RefactoringCatalog.All.Select(t => new TechniqueOption($"{t.Chapter.Split(' ')[0]} · {t.KoreanName}", t)))
-            .ToList();
-        _selectedTechnique = Techniques[0];
 
         SelectedMode = Modes.FirstOrDefault();
         _ = RefreshAiStatusAsync();
@@ -157,10 +154,56 @@ public sealed class MainViewModel : ViewModelBase
 
     // ── AI 출제 ──────────────────────────────────────────────────
 
-    public IReadOnlyList<TechniqueOption> Techniques { get; }
+    /// <summary>출제 팩: 내장 「리팩터링 2판」 + packs 폴더의 PACK.md.</summary>
+    public ObservableCollection<TrainingPack> Packs { get; } = new();
 
-    private TechniqueOption _selectedTechnique;
-    public TechniqueOption SelectedTechnique { get => _selectedTechnique; set => SetField(ref _selectedTechnique, value); }
+    private TrainingPack? _selectedPack;
+    public TrainingPack? SelectedPack
+    {
+        get => _selectedPack;
+        set
+        {
+            if (!SetField(ref _selectedPack, value)) return;
+            Techniques.Clear();
+            if (value is null) return;
+            Techniques.Add(new TechniqueOption(value.IsBuiltIn ? "🎲 무작위 기법" : "🎲 무작위 항목", null));
+            foreach (var t in value.Techniques)
+                Techniques.Add(new TechniqueOption(TechniqueLabel(value, t), t));
+            SelectedTechnique = Techniques[0];
+        }
+    }
+
+    private static string TechniqueLabel(TrainingPack pack, RefactoringTechnique t) =>
+        pack.IsBuiltIn ? $"{t.Chapter.Split(' ')[0]} · {t.KoreanName}"
+        : t.Chapter == pack.Name ? t.KoreanName
+        : $"{t.Chapter} · {t.KoreanName}";
+
+    public ObservableCollection<TechniqueOption> Techniques { get; } = new();
+
+    private TechniqueOption? _selectedTechnique;
+    public TechniqueOption? SelectedTechnique { get => _selectedTechnique; set => SetField(ref _selectedTechnique, value); }
+
+    /// <summary>packs 폴더를 읽는다. 지금 고른 팩은 그대로 두고, 읽지 못한 팩은 이유를 돌려준다.</summary>
+    private List<string> LoadPacks()
+    {
+        var errors = new List<string>();
+        var packs = TrainingPacks.Load(AppSettings.PacksFolder, errors);
+        var keepId = SelectedPack?.Id;
+        Packs.Clear();
+        foreach (var p in packs) Packs.Add(p);
+        _selectedPack = null; // 같은 팩이어도 항목 목록을 새로 채우게
+        SelectedPack = Packs.FirstOrDefault(p => p.Id == keepId) ?? Packs[0];
+        return errors;
+    }
+
+    private void ReloadPacks()
+    {
+        var errors = LoadPacks();
+        ReloadRepository(SelectedMode?.Id, SelectedChallenge?.Id);
+        StatusMessage = errors.Count == 0
+            ? $"출제 팩 {Packs.Count - 1}개를 읽었습니다(내장 리팩터링 2판 제외)."
+            : $"⚠️ 읽지 못한 출제 팩: {string.Join(" / ", errors)}";
+    }
 
     public IReadOnlyList<string> GenerateDifficulties { get; } = new[] { "Easy", "Medium", "Hard" };
 
@@ -265,6 +308,7 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand SendSolutionChatCommand { get; }
     public ICommand CancelAiCommand { get; }
     public ICommand RandomCommand { get; }
+    public ICommand ReloadPacksCommand { get; }
 
     private void ResetToOriginal()
     {
@@ -357,19 +401,20 @@ public sealed class MainViewModel : ViewModelBase
 
     private async Task GenerateAsync()
     {
-        var technique = SelectedTechnique.Technique ?? RefactoringCatalog.All[_rng.Next(RefactoringCatalog.All.Count)];
+        var pack = SelectedPack ?? TrainingPacks.Refactoring2;
+        var technique = SelectedTechnique?.Technique ?? pack.Techniques[_rng.Next(pack.Techniques.Count)];
         var difficulty = GenerateDifficulty;
 
-        await RunAiAsync($"✨ '{technique.KoreanName}' {difficulty} 문제를 만드는 중... (1~3분)", tiedToProblem: false, async (trainer, ct) =>
+        await RunAiAsync($"✨ [{pack.Name}] '{technique.KoreanName}' {difficulty} 문제를 만드는 중... (1~3분)", tiedToProblem: false, async (trainer, ct) =>
         {
-            var existingTitles = _repo.ByMode(ModeInfo.Refactoring2)
+            var existingTitles = _repo.ByMode(pack.Mode)
                 .Where(c => c.Theme == technique.DisplayName)
                 .Select(c => c.Title);
-            var challenge = await trainer.GenerateAsync(technique, difficulty, existingTitles, ct);
+            var challenge = await trainer.GenerateAsync(pack, technique, difficulty, existingTitles, ct);
 
             ChallengeRepository.Save(challenge, AppSettings.UserChallengesFolder);
             SelectedDifficulty = AllDifficulties;
-            ReloadRepository(ModeInfo.Refactoring2, challenge.Id);
+            ReloadRepository(pack.Mode, challenge.Id);
             StatusMessage = $"✨ 새 문제를 만들고 저장했습니다: {challenge.Title} (풀던 코드는 문제별로 남아 있습니다)";
         }, error => StatusMessage = $"⚠️ {error}");
     }
@@ -512,7 +557,7 @@ public sealed class MainViewModel : ViewModelBase
     public void OnSettingsChanged()
     {
         _ = RefreshAiStatusAsync();
-        ReloadRepository(SelectedMode?.Id, SelectedChallenge?.Id);
+        ReloadPacks();
     }
 
     /// <summary>저장 폴더를 다시 읽는다. 지금 문제는 그대로 두고(풀던 코드·결과 유지), challengeId 가 오면 그 문제로 옮긴다.</summary>
@@ -520,12 +565,13 @@ public sealed class MainViewModel : ViewModelBase
     {
         _repo = ChallengeRepository.LoadWithUserChallenges(AppSettings.UserChallengesFolder);
 
-        if (!_repo.Modes.SequenceEqual(Modes.Select(m => m.Id)))
+        var modes = _repo.Modes.Select(m => new ModeOption(m, ModeInfo.DisplayName(m))).ToList();
+        if (!modes.SequenceEqual(Modes)) // 팩 이름이 바뀐 경우도 다시 채운다
         {
             _refilling = true;
             Modes.Clear();
-            foreach (var m in _repo.Modes)
-                Modes.Add(new ModeOption(m, ModeInfo.DisplayName(m)));
+            foreach (var m in modes)
+                Modes.Add(m);
             _refilling = false;
         }
 

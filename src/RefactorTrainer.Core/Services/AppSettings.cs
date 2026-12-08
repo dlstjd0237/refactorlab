@@ -31,6 +31,9 @@ public sealed class AppSettings
     /// <summary>사용자 추가 챌린지(JSON)를 두는 폴더.</summary>
     public static string UserChallengesFolder => Path.Combine(ConfigDirectory, "challenges");
 
+    /// <summary>출제 팩 폴더. 팩 하나 = 하위 폴더 하나 + PACK.md.</summary>
+    public static string PacksFolder => Path.Combine(ConfigDirectory, "packs");
+
     public static AppSettings Load()
     {
         try

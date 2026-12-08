@@ -51,6 +51,7 @@ foreach (var c in all)
 }
 
 failures += await AiChecks.RunAsync();
+failures += await PackChecks.RunAsync();
 
 Console.WriteLine();
 if (failures == 0)
