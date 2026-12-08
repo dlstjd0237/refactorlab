@@ -5,7 +5,11 @@ using RefactorTrainer.Core.Services;
 //  - 원본 코드(BeforeCode) 는 모범 답안보다 낮은 점수여야 한다(아직 리팩토링 전).
 // 하나라도 어긋나면 비-0 종료 코드로 실패를 알린다(정규식 버그 조기 발견용).
 
+using RefactorTrainer.Core.Localization;
 using RefactorTrainer.Core.Models;
+
+// 기본 언어는 영어지만, 아래 검증은 한국어 원문을 기준으로 한다.
+Loc.SetLanguage(Loc.Korean);
 
 var evaluator = new RuleEvaluator();
 int failures = 0;
@@ -52,6 +56,7 @@ foreach (var c in all)
 
 failures += await AiChecks.RunAsync();
 failures += await PackChecks.RunAsync();
+failures += LocChecks.Run();
 
 Console.WriteLine();
 if (failures == 0)

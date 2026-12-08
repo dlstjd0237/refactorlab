@@ -1,0 +1,5 @@
+{
+  "settings.language": "语言",
+  "settings.language.hint": "界面以及 AI 出题和讲解所用的语言。重新启动后生效。",
+  "settings.language.restart": "语言将在重新启动后更改。现在重新启动吗？\n\n尚未评分的正在编写的代码将会丢失。"
+}

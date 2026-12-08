@@ -14,6 +14,9 @@ public sealed class AppSettings
     /// <summary>생각 강도(low·medium·high 등, 모델마다 다름). 비우면 모델 기본값.</summary>
     public string Effort { get; set; } = "";
 
+    /// <summary>UI·AI 답변 언어: "en"(기본) | "ko" | "zh-CN" | "ja" (<see cref="Localization.Loc.Languages"/>).</summary>
+    public string Language { get; set; } = Localization.Loc.Default;
+
     public const string ThemeSystem = "system";
     public const string ThemeLight = "light";
     public const string ThemeDark = "dark";
@@ -46,6 +49,7 @@ public sealed class AppSettings
                 {
                     if (!AiAgent.Names.ContainsKey(loaded.Agent))
                         loaded.Agent = AiAgent.Claude;
+                    loaded.Language = Localization.Loc.Normalize(loaded.Language);
                     return loaded;
                 }
             }

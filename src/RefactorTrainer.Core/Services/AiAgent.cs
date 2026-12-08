@@ -1,5 +1,6 @@
 using AgentCli.Extensions.AI;
 using Microsoft.Extensions.AI;
+using RefactorTrainer.Core.Localization;
 
 namespace RefactorTrainer.Core.Services;
 
@@ -9,8 +10,9 @@ public sealed class AiAgent
     public const string Claude = "claude";
     public const string Codex = "codex";
 
-    public static IReadOnlyDictionary<string, string> Names { get; } =
-        new Dictionary<string, string> { [Claude] = "Claude Code (Claude 구독)", [Codex] = "Codex (ChatGPT 구독)" };
+    /// <summary>화면에 보일 이름(지금 언어).</summary>
+    public static IReadOnlyDictionary<string, string> Names =>
+        new Dictionary<string, string> { [Claude] = Loc.T("agent.name.claude"), [Codex] = Loc.T("agent.name.codex") };
 
     private readonly Func<CancellationToken, Task<AgentCliStatus>> _getStatus;
     private readonly Func<CancellationToken, Task<IReadOnlyList<AgentModel>>> _getModels;
@@ -51,9 +53,9 @@ public sealed class AiAgent
 
     public static string DescribeError(Exception ex) => ex switch
     {
-        AgentCliNotFoundException notFound => $"{notFound.ExecutableName} CLI 를 찾지 못했습니다. 설치하고 로그인한 뒤 다시 시도하세요.",
-        AgentCliLoginRequiredException => "AI 로그인이 필요합니다. 설정에서 [로그인 창 열기]를 누르세요.",
-        AgentCliException { IsUsageLimit: true } => "구독 사용 한도에 도달했습니다. 한도가 풀린 뒤 다시 시도하세요.",
+        AgentCliNotFoundException notFound => Loc.T("agent.error.notFound", notFound.ExecutableName),
+        AgentCliLoginRequiredException => Loc.T("agent.error.loginRequired"),
+        AgentCliException { IsUsageLimit: true } => Loc.T("agent.error.usageLimit"),
         _ => ex.Message,
     };
 }

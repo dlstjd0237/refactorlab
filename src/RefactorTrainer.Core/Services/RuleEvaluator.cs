@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using RefactorTrainer.Core.Localization;
 using RefactorTrainer.Core.Models;
 
 namespace RefactorTrainer.Core.Services;
@@ -48,15 +49,15 @@ public sealed class RuleEvaluator
         }
 
         if (string.IsNullOrWhiteSpace(submission))
-            warnings.Add("빈 코드가 제출되었습니다.");
+            warnings.Add(Loc.T("eval.warning.empty"));
         else if (CodeSanitizer.Normalize(submission) == CodeSanitizer.Normalize(challenge.BeforeCode))
-            warnings.Add("제출 코드가 원본과 동일합니다. 아직 리팩토링이 적용되지 않았습니다.");
+            warnings.Add(Loc.T("eval.warning.unchanged"));
 
         int score = total == 0 ? 0 : (int)Math.Round(100.0 * earned / total, MidpointRounding.AwayFromZero);
 
         string summary = total == 0
-            ? "이 챌린지에는 자동 채점 룰이 없습니다. Claude 평가를 사용하세요."
-            : $"{challenge.Rules.Count}개 항목 중 {passed.Count}개 통과 · {earned}/{total}점";
+            ? Loc.T("eval.summary.noRules")
+            : Loc.T("eval.summary", challenge.Rules.Count, passed.Count, earned, total);
 
         return new EvaluationResult
         {

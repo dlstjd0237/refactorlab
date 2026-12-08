@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using RefactorTrainer.Core.Localization;
 using RefactorTrainer.Core.Services;
 
 namespace RefactorTrainer.App;
@@ -19,6 +20,9 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandledException;
 
         var settings = AppSettings.Load();
+        // 창을 만들기 전에(XAML 문자열이 이 언어로 채워짐). --lang ko 처럼 주면 설정을 바꾸지 않고 그 언어로 띄운다(점검용).
+        int langArg = Array.IndexOf(e.Args, "--lang");
+        Loc.SetLanguage(langArg >= 0 && langArg + 1 < e.Args.Length ? e.Args[langArg + 1] : settings.Language);
         var window = new MainWindow(settings);
         window.Show();
 
@@ -44,7 +48,7 @@ public partial class App : Application
         }
 
         MessageBox.Show(
-            $"예기치 못한 오류가 발생했습니다:\n\n{e.Exception.Message}",
+            Loc.T("app.unhandledError", e.Exception.Message),
             "RefactorTrainer",
             MessageBoxButton.OK,
             MessageBoxImage.Error);

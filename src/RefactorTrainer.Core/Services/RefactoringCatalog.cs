@@ -3,7 +3,21 @@ namespace RefactorTrainer.Core.Services;
 /// <summary>출제 단위 기법. Chapter 는 묶음(장·분류), Details 는 출제 팩이 AI 에게 주는 설명(없으면 빈 값).</summary>
 public sealed record RefactoringTechnique(string Chapter, string KoreanName, string EnglishName, string Details = "")
 {
+    /// <summary>문제 데이터·AI 에게 쓰는 이름(언어와 무관하게 고정).</summary>
     public string DisplayName => string.IsNullOrWhiteSpace(EnglishName) ? KoreanName : $"{KoreanName} ({EnglishName})";
+
+    /// <summary>
+    /// 화면에 보일 이름. 리팩터링 2판 기법은 한국어 → 한국어판 이름, 영어 → 원서 이름,
+    /// 그 밖의 언어 → technique.&lt;영문 이름&gt; 번역(없으면 영문). 출제 팩 항목은 쓴 그대로.
+    /// </summary>
+    public string LocalizedName =>
+        string.IsNullOrWhiteSpace(EnglishName) || Localization.Loc.Current == Localization.Loc.Korean ? KoreanName
+        : Localization.Loc.Current == Localization.Loc.English ? EnglishName
+        : Localization.Loc.TryCurrent("technique." + EnglishName) ?? EnglishName;
+
+    /// <summary>"6장 ..." 같은 장 이름의 번호(없으면 null).</summary>
+    public int? ChapterNumber =>
+        int.TryParse(new string(Chapter.TakeWhile(char.IsDigit).ToArray()), out var n) ? n : null;
 }
 
 /// <summary>마틴 파울러 「리팩터링 2판」 카탈로그(6~12장)의 기법 이름.</summary>

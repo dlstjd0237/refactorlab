@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
+using RefactorTrainer.Core.Localization;
 using RefactorTrainer.Core.Models;
 
 namespace RefactorTrainer.Core.Services;
@@ -19,17 +20,24 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
 
     private sealed record GradeAnswer(int? Score, string? Summary, List<string>? Good, List<string>? Missing, string? Explanation);
 
-    private const string Persona =
-        """
+    /// <summary>AI 가 답할 언어(설정의 UI 언어). 지시문은 한국어라도 답은 이 언어로.</summary>
+    private static string LanguageRule =>
+        Loc.Current == Loc.Korean
+            ? "모든 설명은 한국어로 합니다."
+            : $"모든 설명(문제 제목·요약·설명·채점 기준·해설·대화)과 코드 주석은 {Loc.CurrentInfo.EnglishName}({Loc.CurrentInfo.NativeName})로 씁니다. "
+              + $"이 지시문이 한국어여도 답은 {Loc.CurrentInfo.EnglishName}로 합니다. (Write every answer in {Loc.CurrentInfo.EnglishName}.)";
+
+    private static string Persona =>
+        $"""
         당신은 마틴 파울러 「리팩터링 2판」을 깊이 이해하는 시니어 Unity(C#) 게임 클라이언트 개발자이자 리팩터링 코치입니다.
-        모든 설명은 한국어로 합니다. 책의 예제 코드를 그대로 옮기지 말고, 책의 기법(동기·절차)을 게임 클라이언트 코드에 적용한 새 코드를 씁니다.
+        {LanguageRule} 책의 예제 코드를 그대로 옮기지 말고, 책의 기법(동기·절차)을 게임 클라이언트 코드에 적용한 새 코드를 씁니다.
         """;
 
     /// <summary>사용자 출제 팩의 공통 페르소나. 팩 지침은 그 뒤에 붙는다.</summary>
-    private const string PackPersona =
-        """
+    private static string PackPersona =>
+        $"""
         당신은 시니어 Unity(C#) 게임 클라이언트 개발자이자 리팩터링 코치입니다.
-        모든 설명은 한국어로 합니다. 출처가 있는 기준이라도 원문 예제 코드를 그대로 옮기지 말고, 게임 클라이언트 코드에 적용한 새 코드를 씁니다.
+        {LanguageRule} 출처가 있는 기준이라도 원문 예제 코드를 그대로 옮기지 말고, 게임 클라이언트 코드에 적용한 새 코드를 씁니다.
         """;
 
     private static string PersonaFor(TrainingPack pack) =>
@@ -80,7 +88,7 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
         var challenge = ParseJson<Challenge>(await AskAsync(PersonaFor(pack), [new ChatMessage(ChatRole.User, prompt)], ct));
         if (string.IsNullOrWhiteSpace(challenge.Title) || string.IsNullOrWhiteSpace(challenge.BeforeCode)
             || string.IsNullOrWhiteSpace(challenge.ReferenceSolution))
-            throw new AiAnswerFormatException("AI 가 만든 문제에 제목·원본 코드·정답 중 빈 것이 있습니다. 다시 만들어 보세요.");
+            throw new AiAnswerFormatException(Loc.T("ai.error.missingFields"));
 
         challenge.Id = $"{pack.IdPrefix}-{DateTime.Now:yyyyMMdd-HHmmss-fff}";
         challenge.Mode = pack.Mode;
@@ -132,7 +140,7 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
 
         var answer = ParseJson<GradeAnswer>(await AskAsync(PersonaFor(pack), [new ChatMessage(ChatRole.User, prompt)], ct));
         if (answer.Score is not { } score)
-            throw new AiAnswerFormatException("AI 답에 점수가 없습니다. 다시 시도하세요.");
+            throw new AiAnswerFormatException(Loc.T("ai.error.noScore"));
         return new AiGrade(Math.Clamp(score, 0, 100), answer.Summary ?? "", answer.Good ?? [], answer.Missing ?? [],
             answer.Explanation ?? "");
     }
@@ -168,7 +176,7 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
             return new SolutionRevision(reply.Trim(), null);
 
         var explanation = SolutionBlock.Replace(reply, "").Trim();
-        return new SolutionRevision($"{explanation}\n\n> 고친 코드를 모범답안에 반영했습니다.".Trim(),
+        return new SolutionRevision($"{explanation}\n\n> {Loc.T("ai.solutionApplied")}".Trim(),
             matches[^1].Groups[1].Value.TrimEnd() + "\n");
     }
 
@@ -197,6 +205,6 @@ public sealed class AiTrainer(IChatClient chat, string? modelId, string? effort 
         catch (JsonException)
         {
         }
-        throw new AiAnswerFormatException("AI 답을 읽지 못했습니다(JSON 형식 아님). 다시 시도하세요.");
+        throw new AiAnswerFormatException(Loc.T("ai.error.notJson"));
     }
 }

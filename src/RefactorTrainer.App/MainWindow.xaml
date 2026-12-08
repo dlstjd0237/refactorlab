@@ -6,6 +6,7 @@
         xmlns:vm="clr-namespace:RefactorTrainer.App.ViewModels"
         xmlns:avalonedit="http://icsharpcode.net/sharpdevelop/avalonedit"
         xmlns:mdxam="clr-namespace:MdXaml;assembly=MdXaml"
+        xmlns:l="clr-namespace:RefactorTrainer.App.Localization"
         Title="RefactorTrainer"
         Height="900" Width="1560" MinHeight="640" MinWidth="1120"
         FontFamily="{StaticResource UiFont}"
@@ -195,7 +196,7 @@
         </Grid.RowDefinitions>
 
         <!-- 제목 표시줄 -->
-        <ui:TitleBar Grid.Row="0" Title="RefactorTrainer · Unity/axmol 리팩토링 트레이너">
+        <ui:TitleBar Grid.Row="0" Title="{l:T main.title}">
             <ui:TitleBar.Icon>
                 <ui:SymbolIcon Symbol="CodeBlock24" />
             </ui:TitleBar.Icon>
@@ -214,14 +215,14 @@
             <ui:Card Grid.Column="0" Padding="12" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top">
-                        <TextBlock Text="모드" Style="{StaticResource PanelLabel}" />
+                        <TextBlock Text="{l:T main.mode.label}" Style="{StaticResource PanelLabel}" />
                         <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}"
                                   DisplayMemberPath="Display" Margin="0,0,0,6" />
                         <TextBlock Text="{Binding ModeDescription}" FontSize="11.5" TextWrapping="Wrap" Margin="2,0,2,10"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                         <DockPanel Margin="0,0,0,8">
                             <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Command="{Binding RandomCommand}"
-                                       Icon="{ui:SymbolIcon ArrowShuffle24}" ToolTip="무작위 문제" Margin="6,0,0,0" />
+                                       Icon="{ui:SymbolIcon ArrowShuffle24}" ToolTip="{l:T main.random.tooltip}" Margin="6,0,0,0" />
                             <ComboBox ItemsSource="{Binding Difficulties}" SelectedItem="{Binding SelectedDifficulty}" />
                         </DockPanel>
                     </StackPanel>
@@ -234,23 +235,23 @@
                             <DockPanel Margin="0,0,0,8">
                                 <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Padding="6,2"
                                            Command="{Binding ReloadPacksCommand}" Icon="{ui:SymbolIcon ArrowClockwise24}"
-                                           ToolTip="출제 팩 다시 읽기 (packs 폴더의 PACK.md)" />
+                                           ToolTip="{l:T main.packs.reload.tooltip}" />
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Symbol="Sparkle24" Margin="0,0,6,0"
                                                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                    <TextBlock Text="AI 출제" FontWeight="SemiBold" VerticalAlignment="Center"
+                                    <TextBlock Text="{l:T main.generate.title}" FontWeight="SemiBold" VerticalAlignment="Center"
                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                 </StackPanel>
                             </DockPanel>
                             <ComboBox ItemsSource="{Binding Packs}" SelectedItem="{Binding SelectedPack}"
                                       DisplayMemberPath="Name" Margin="0,0,0,6"
-                                      ToolTip="출제 기준(팩). 설정 ⚙ 의 출제 팩 폴더에 PACK.md 를 넣으면 늘어납니다." />
+                                      ToolTip="{l:T main.packs.tooltip}" />
                             <ComboBox ItemsSource="{Binding Techniques}" SelectedItem="{Binding SelectedTechnique}"
                                       DisplayMemberPath="Display" Margin="0,0,0,6" />
                             <DockPanel>
-                                <ComboBox DockPanel.Dock="Left" Width="98" ItemsSource="{Binding GenerateDifficulties}"
+                                <ComboBox DockPanel.Dock="Left" Width="108" ItemsSource="{Binding GenerateDifficulties}"
                                           SelectedItem="{Binding GenerateDifficulty}" Margin="0,0,6,0" />
-                                <ui:Button Content="문제 만들기" Appearance="Primary" HorizontalAlignment="Stretch"
+                                <ui:Button Content="{l:T main.generate.button}" Appearance="Primary" HorizontalAlignment="Stretch"
                                            Icon="{ui:SymbolIcon Sparkle24}" Command="{Binding GenerateCommand}" />
                             </DockPanel>
                         </StackPanel>
@@ -305,7 +306,7 @@
                                         </Style>
                                     </ui:Button.Style>
                                 </ui:Button>
-                                <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Settings24}" ToolTip="설정" AutomationProperties.Name="설정"
+                                <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Settings24}" ToolTip="{l:T settings.title}" AutomationProperties.Name="{l:T settings.title}"
                                            Click="OnSettingsClick" />
                             </StackPanel>
                             <TextBlock Text="{Binding SelectedChallenge.Title}" FontSize="20" FontWeight="SemiBold"
@@ -346,7 +347,7 @@
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6">
                             <ui:SymbolIcon Symbol="LockClosed24" FontSize="14" Margin="0,0,6,0"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="원본 코드" Style="{StaticResource PanelLabel}" Margin="0" />
+                            <TextBlock Text="{l:T main.original.label}" Style="{StaticResource PanelLabel}" Margin="0" />
                         </StackPanel>
                         <Border Style="{StaticResource EditorFrame}">
                             <avalonedit:TextEditor x:Name="OriginalView" IsReadOnly="True" SyntaxHighlighting="C#"
@@ -364,7 +365,7 @@
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6">
                             <ui:SymbolIcon Symbol="Edit24" FontSize="14" Margin="0,0,6,0"
                                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock Text="내 리팩토링 · 자동완성 Ctrl+Space" Style="{StaticResource PanelLabel}" Margin="0" />
+                            <TextBlock Text="{l:T main.editor.label}" Style="{StaticResource PanelLabel}" Margin="0" />
                         </StackPanel>
                         <Border Style="{StaticResource EditorFrame}" BorderBrush="{DynamicResource AccentFillColorDefaultBrush}">
                             <avalonedit:TextEditor x:Name="Editor" SyntaxHighlighting="C#"
@@ -378,17 +379,17 @@
 
                 <!-- 동작 버튼 -->
                 <DockPanel Grid.Row="2" Margin="0,10,0,0">
-                    <ui:Button DockPanel.Dock="Right" Content="AI 채점 · 해설" Appearance="Primary"
+                    <ui:Button DockPanel.Dock="Right" Content="{l:T main.evaluateAi.button}" Appearance="Primary"
                                Icon="{ui:SymbolIcon Bot24}" Command="{Binding EvaluateAiCommand}" Padding="18,8" />
                     <WrapPanel>
-                        <ui:Button Content="원본으로" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding ResetCommand}"
+                        <ui:Button Content="{l:T main.reset.button}" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding ResetCommand}"
                                    Margin="0,0,6,0" />
-                        <ui:Button Content="룰 기반 평가" Icon="{ui:SymbolIcon Checkmark24}"
+                        <ui:Button Content="{l:T main.evaluateRules.button}" Icon="{ui:SymbolIcon Checkmark24}"
                                    Command="{Binding EvaluateRulesCommand}" Margin="0,0,6,0"
-                                   ToolTip="내장 문제만: API 없이 정규식 규칙으로 즉시 채점" ToolTipService.ShowOnDisabled="True" />
-                        <ui:Button Content="모범 답안" Icon="{ui:SymbolIcon BookOpen24}"
+                                   ToolTip="{l:T main.evaluateRules.tooltip}" ToolTipService.ShowOnDisabled="True" />
+                        <ui:Button Content="{l:T main.solution}" Icon="{ui:SymbolIcon BookOpen24}"
                                    Command="{Binding ToggleSolutionCommand}"
-                                   ToolTip="채점한 뒤에 볼 수 있습니다." ToolTipService.ShowOnDisabled="True" />
+                                   ToolTip="{l:T main.solution.tooltip}" ToolTipService.ShowOnDisabled="True" />
                     </WrapPanel>
                 </DockPanel>
             </Grid>
@@ -400,7 +401,7 @@
             <ui:Card Grid.Column="4" Padding="0" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <ScrollViewer x:Name="ResultScroll" VerticalScrollBarVisibility="Auto" Padding="16,14">
                     <StackPanel>
-                        <TextBlock Text="결과" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10"
+                        <TextBlock Text="{l:T main.result.title}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
 
                         <!-- 평가 전 안내 -->
@@ -419,9 +420,9 @@
                             </StackPanel.Style>
                             <ui:SymbolIcon Symbol="Bot24" FontSize="40" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                            <TextBlock Text="리팩토링을 마치면 [AI 채점 · 해설]을 누르세요." TextAlignment="Center"
+                            <TextBlock Text="{l:T main.result.empty}" TextAlignment="Center"
                                        Margin="0,10,0,4" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Text="성적 → 해설 → 모범답안 순서로 보여 드립니다." TextAlignment="Center" FontSize="12"
+                            <TextBlock Text="{l:T main.result.emptyHint}" TextAlignment="Center" FontSize="12"
                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                         </StackPanel>
 
@@ -430,7 +431,7 @@
                                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                                 Visibility="{Binding HasAiScore, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
-                                <TextBlock Text="AI 채점" Style="{StaticResource PanelLabel}" Margin="0,0,0,2" />
+                                <TextBlock Text="{l:T main.result.aiScore}" Style="{StaticResource PanelLabel}" Margin="0,0,0,2" />
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding AiScore}" FontSize="40" FontWeight="Bold"
                                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
@@ -450,7 +451,7 @@
                                 Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
                                 Visibility="{Binding HasRuleResult, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
-                                <TextBlock Text="룰 기반 채점" Style="{StaticResource PanelLabel}" Margin="0,0,0,2" />
+                                <TextBlock Text="{l:T main.result.ruleScore}" Style="{StaticResource PanelLabel}" Margin="0,0,0,2" />
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding RuleScore}" FontSize="32" FontWeight="Bold"
                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -470,7 +471,7 @@
                                       Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVis}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <ui:InfoBar Title="주의" Message="{Binding}" IsOpen="True" IsClosable="False"
+                                    <ui:InfoBar Title="{l:T main.result.warning}" Message="{Binding}" IsOpen="True" IsClosable="False"
                                                 Severity="Warning" Margin="0,0,0,6" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -484,7 +485,7 @@
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                 <ui:SymbolIcon Symbol="Lightbulb24" Margin="0,0,6,0"
                                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                <TextBlock Text="해설" Style="{StaticResource SectionHeader}" Margin="0" />
+                                <TextBlock Text="{l:T main.result.explanation}" Style="{StaticResource SectionHeader}" Margin="0" />
                             </StackPanel>
                             <mdxam:MarkdownScrollViewer Markdown="{Binding AiMarkdown}" />
                         </StackPanel>
@@ -494,7 +495,7 @@
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                 <ui:SymbolIcon Symbol="BookOpen24" Margin="0,0,6,0"
                                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                <TextBlock Text="모범 답안" Style="{StaticResource SectionHeader}" Margin="0" />
+                                <TextBlock Text="{l:T main.solution}" Style="{StaticResource SectionHeader}" Margin="0" />
                             </StackPanel>
                             <Border Style="{StaticResource EditorFrame}" Height="320">
                                 <avalonedit:TextEditor x:Name="SolutionView" IsReadOnly="True" SyntaxHighlighting="C#"
@@ -507,17 +508,17 @@
                             <StackPanel Orientation="Horizontal" Margin="0,14,0,4">
                                 <ui:SymbolIcon Symbol="Chat24" Margin="0,0,6,0"
                                                Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                                <TextBlock Text="모범답안에 대해 AI 와 이야기하기" Style="{StaticResource SectionHeader}" Margin="0" />
+                                <TextBlock Text="{l:T main.chat.title}" Style="{StaticResource SectionHeader}" Margin="0" />
                             </StackPanel>
-                            <TextBlock Text="이상한 곳을 말하면 AI 가 검토하고, 고치면 바로 저장합니다." FontSize="12"
+                            <TextBlock Text="{l:T main.chat.hint}" FontSize="12"
                                        Margin="0,0,0,8" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             <ItemsControl ItemsSource="{Binding SolutionChat}" ItemTemplate="{StaticResource ChatTemplate}" />
                             <DockPanel Margin="0,4,0,0">
                                 <ui:Button DockPanel.Dock="Right" Appearance="Primary" Icon="{ui:SymbolIcon Send24}"
-                                           Margin="6,0,0,0" Command="{Binding SendSolutionChatCommand}" ToolTip="보내기"
-                                           AutomationProperties.Name="보내기" />
+                                           Margin="6,0,0,0" Command="{Binding SendSolutionChatCommand}" ToolTip="{l:T main.chat.send}"
+                                           AutomationProperties.Name="{l:T main.chat.send}" />
                                 <ui:TextBox x:Name="ChatInput" Text="{Binding SolutionChatInput, UpdateSourceTrigger=PropertyChanged}"
-                                            PlaceholderText="예: 이 메서드 이름이 의도를 잘 못 드러내요">
+                                            PlaceholderText="{l:T main.chat.placeholder}">
                                     <ui:TextBox.InputBindings>
                                         <KeyBinding Key="Enter" Command="{Binding SendSolutionChatCommand}" />
                                     </ui:TextBox.InputBindings>
@@ -531,7 +532,7 @@
 
         <!-- 상태 표시줄 -->
         <DockPanel Grid.Row="2" Margin="16,8,16,10">
-            <ui:Button DockPanel.Dock="Right" Content="중지" Icon="{ui:SymbolIcon Stop24}" Appearance="Secondary"
+            <ui:Button DockPanel.Dock="Right" Content="{l:T main.cancel.button}" Icon="{ui:SymbolIcon Stop24}" Appearance="Secondary"
                        Command="{Binding CancelAiCommand}" Margin="8,0,0,0"
                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
             <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" VerticalAlignment="Center" Margin="8,0,0,0">

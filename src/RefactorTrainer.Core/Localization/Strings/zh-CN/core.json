@@ -1,0 +1,50 @@
+{
+  "mode.Optimization.name": "优化 (Optimization)",
+  "mode.Readability.name": "可读性 (Readability)",
+  "mode.Architecture.name": "结构 / 设计 (Architecture)",
+  "mode.Safety.name": "安全性 / Bug (Safety)",
+  "mode.DataStructure.name": "数据结构 / 内存 (Data Structure)",
+  "mode.Refactoring2.name": "重构（第2版）(AI 出题)",
+  "mode.pack.name": "{0} (AI 出题)",
+  "mode.pack.missing.name": "{0} (题包缺失)",
+
+  "mode.Optimization.description": "提升运行时性能的重构：GC 分配、缓存、数据结构选择等。",
+  "mode.Readability.description": "让代码更易读的重构：命名、卫语句、拆分方法等。",
+  "mode.Architecture.description": "提高可维护性的结构重构：职责分离、降低耦合、多态等。",
+  "mode.Safety.description": "预防运行时 Bug 和崩溃的重构：null 检查、边界条件、浮点数比较等。",
+  "mode.DataStructure.description": "通过选择数据结构、消除装箱等改进时间复杂度和内存的重构。",
+  "mode.Refactoring2.description": "AI 根据 Martin Fowler《重构（第2版）》中的手法出的题。由 AI 评分并讲解。",
+  "mode.pack.description.default": "AI 根据出题包「{0}」出的题。",
+  "mode.pack.description.aiGrades": "由 AI 评分并讲解。",
+  "mode.pack.missing.description": "出这道题的出题包已不在 packs 文件夹中。题目仍可照常作答。",
+
+  "grade.excellent": "卓越",
+  "grade.good": "良好",
+  "grade.fair": "一般",
+  "grade.poor": "欠佳",
+  "grade.needsWork": "需改进",
+
+  "eval.warning.empty": "提交的代码为空。",
+  "eval.warning.unchanged": "提交的代码与原始代码相同，尚未进行重构。",
+  "eval.summary.noRules": "此挑战没有自动评分规则。请使用 AI 评分。",
+  "eval.summary": "{0} 项中通过 {1} 项 · {2}/{3} 分",
+
+  "agent.name.claude": "Claude Code（Claude 订阅）",
+  "agent.name.codex": "Codex（ChatGPT 订阅）",
+  "agent.error.notFound": "找不到 {0} CLI。请安装并登录后重试。",
+  "agent.error.loginRequired": "需要登录 AI。请在设置中点击 [打开登录窗口]。",
+  "agent.error.usageLimit": "已达到订阅使用上限。请在额度恢复后重试。",
+
+  "ai.error.missingFields": "AI 生成的题目缺少标题、原始代码或答案。请重新生成。",
+  "ai.error.noScore": "AI 的回答中没有分数。请重试。",
+  "ai.error.notJson": "无法读取 AI 的回答（不是 JSON 格式）。请重试。",
+  "ai.solutionApplied": "已将修改后的代码应用到参考答案。",
+
+  "pack.refactoring2.name": "重构（第2版）",
+  "pack.refactoring2.description": "Martin Fowler《重构（第2版）》重构名录（第6~12章）中的 66 种手法。",
+  "pack.error.duplicateId": "{0}：id '{1}' 与其他出题包重复。",
+  "pack.error.frontMatterUnclosed": "头部信息（---）没有闭合。",
+  "pack.error.noId": "无法生成 id。请在头部信息中用英文填写 id:。",
+  "pack.error.reservedId": "id '{0}' 已被内置出题包使用。",
+  "pack.error.noItems": "没有可出题的条目。请至少写一个 '## 条目名称' 标题。"
+}

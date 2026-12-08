@@ -1,0 +1,5 @@
+{
+  "settings.language": "언어",
+  "settings.language.hint": "화면과 AI 가 내는 문제·해설의 언어입니다. 다시 시작하면 바뀝니다.",
+  "settings.language.restart": "언어는 다시 시작하면 바뀝니다. 지금 다시 시작할까요?\n\n채점하지 않은 풀던 코드는 사라집니다."
+}

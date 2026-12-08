@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using RefactorTrainer.Core.Localization;
 
 namespace RefactorTrainer.Core.Services;
 
@@ -38,10 +39,11 @@ public static class TrainingPacks
 {
     public const string FileName = "PACK.md";
 
-    public static TrainingPack Refactoring2 { get; } = new(
+    /// <summary>내장 팩. 이름·설명은 지금 언어로(기법 목록은 같은 인스턴스).</summary>
+    public static TrainingPack Refactoring2 => new(
         TrainingPack.BuiltInId,
-        "리팩터링 2판",
-        "마틴 파울러 「리팩터링 2판」 카탈로그(6~12장) 66개 기법.",
+        Loc.T("pack.refactoring2.name"),
+        Loc.T("pack.refactoring2.description"),
         "",
         RefactoringCatalog.All);
 
@@ -64,7 +66,7 @@ public static class TrainingPacks
                 {
                     var pack = Parse(File.ReadAllText(file), folderName, file);
                     if (packs.Any(p => p.Id == pack.Id))
-                        errors?.Add($"{folderName}: id '{pack.Id}' 가 다른 팩과 겹칩니다.");
+                        errors?.Add(Loc.T("pack.error.duplicateId", folderName, pack.Id));
                     else
                         packs.Add(pack);
                 }
@@ -88,7 +90,7 @@ public static class TrainingPacks
         if (text.StartsWith("---\n"))
         {
             int end = text.IndexOf("\n---", 3, StringComparison.Ordinal);
-            if (end < 0) throw new FormatException("머리말(---)이 닫히지 않았습니다.");
+            if (end < 0) throw new FormatException(Loc.T("pack.error.frontMatterUnclosed"));
             foreach (var line in text[4..end].Split('\n'))
             {
                 int colon = line.IndexOf(':');
@@ -100,8 +102,8 @@ public static class TrainingPacks
         }
 
         var id = Slug(meta.GetValueOrDefault("id") is { Length: > 0 } rawId ? rawId : fallbackId);
-        if (id.Length == 0) throw new FormatException("id 를 만들 수 없습니다. 머리말에 id: 를 영문으로 적어 주세요.");
-        if (id == TrainingPack.BuiltInId) throw new FormatException($"id '{id}' 는 내장 팩이 씁니다.");
+        if (id.Length == 0) throw new FormatException(Loc.T("pack.error.noId"));
+        if (id == TrainingPack.BuiltInId) throw new FormatException(Loc.T("pack.error.reservedId", id));
 
         var name = meta.GetValueOrDefault("name") is { Length: > 0 } n ? n : fallbackId;
         var description = meta.GetValueOrDefault("description") ?? "";
@@ -134,7 +136,7 @@ public static class TrainingPacks
         }
 
         if (items.Count == 0)
-            throw new FormatException("문제를 낼 항목이 없습니다. '## 항목 이름' 제목을 하나 이상 적어 주세요.");
+            throw new FormatException(Loc.T("pack.error.noItems"));
 
         var techniques = items
             .Select(i => new RefactoringTechnique(i.Group, i.Name, "", i.Details.ToString().Trim()))
@@ -142,7 +144,7 @@ public static class TrainingPacks
         return new TrainingPack(id, name, description, guidelines.ToString().Trim(), techniques, sourcePath);
     }
 
-    /// <summary>packs 폴더에 예시 팩을 만든다(이미 있으면 그대로 두고 경로만 돌려줌).</summary>
+    /// <summary>packs 폴더에 지금 언어의 예시 팩을 만든다(이미 있으면 그대로 두고 경로만 돌려줌).</summary>
     public static string CreateSample(string folder)
     {
         var dir = Path.Combine(folder, "solid");
@@ -150,7 +152,7 @@ public static class TrainingPacks
         if (!File.Exists(file))
         {
             Directory.CreateDirectory(dir);
-            File.WriteAllText(file, SampleMarkdown, new UTF8Encoding(false));
+            File.WriteAllText(file, SampleFor(Loc.Current), new UTF8Encoding(false));
         }
         return file;
     }
@@ -203,5 +205,113 @@ public static class TrainingPacks
         ## 의존 역전 원칙 (DIP)
         상위 로직은 구체 클래스가 아니라 추상(인터페이스)에 의존해야 합니다.
         예: 게임 로직이 FindObjectOfType 이나 new 로 특정 저장·사운드·광고 구현을 직접 붙잡고 있어 바꾸거나 테스트하기 어려운 코드.
+        """;
+
+    /// <summary>언어별 예시 팩(한국어는 <see cref="SampleMarkdown"/>). 폴더·id 는 언어와 무관하게 solid.</summary>
+    public static string SampleFor(string language) => language switch
+    {
+        "en" => SampleMarkdownEnglish,
+        "zh-CN" => SampleMarkdownChinese,
+        "ja" => SampleMarkdownJapanese,
+        _ => SampleMarkdown,
+    };
+
+    public const string SampleMarkdownEnglish =
+        """
+        ---
+        name: SOLID Principles
+        description: Problems based on the five SOLID principles of object-oriented design.
+        ---
+        Create problems that fix the pain caused by violating the SOLID principles in Unity game client code.
+
+        - Don't ask the learner to name the principle. Instead, make the pain of the violation visible in the code (one change spreads to many places, adding a feature means editing existing code, the code is hard to test).
+        - Make the problems solvable with tools common in Unity, such as MonoBehaviour, ScriptableObject, C# events, and interfaces.
+        - Deduct points for answers that over-apply the principles and just multiply tiny classes and interfaces.
+
+        ## Single Responsibility Principle (SRP)
+        A class should have only one reason to change.
+        Example: one PlayerController handles input, movement, health, UI updates, and saving, so changing any of them means touching the same file.
+
+        ## Open-Closed Principle (OCP)
+        You should be able to add new features without modifying existing code.
+        Example: code that needs another case in a switch statement every time a new weapon or skill type is added.
+
+        ## Liskov Substitution Principle (LSP)
+        A subclass must not break the promised behavior when used in place of its base class.
+        Example: an InvincibleEnemy derived from Enemy throws an exception or does nothing in TakeDamage, so callers have to check the type.
+
+        ## Interface Segregation Principle (ISP)
+        Don't force code to depend on methods it doesn't use.
+        Example: chests, doors, and NPCs all implement one giant IInteractable and end up full of empty methods.
+
+        ## Dependency Inversion Principle (DIP)
+        High-level logic should depend on abstractions (interfaces), not on concrete classes.
+        Example: game logic grabs a specific save, sound, or ad implementation directly via FindObjectOfType or new, making it hard to swap or test.
+        """;
+
+    public const string SampleMarkdownChinese =
+        """
+        ---
+        name: SOLID 原则
+        description: 用面向对象设计的五个 SOLID 原则出题。
+        ---
+        出题内容：修复 Unity 游戏客户端代码中因违反 SOLID 原则而带来的麻烦。
+
+        - 不要出“说出原则名称”的题，而是让违反原则带来的麻烦（一处修改要改很多地方、加一个功能就得改现有代码、难以测试）在代码中体现出来。
+        - 让题目能用 MonoBehaviour、ScriptableObject、C# 事件、接口等 Unity 中常用的工具来解决。
+        - 过度套用原则、只是堆砌大量小类和接口的答案要扣分。
+
+        ## 单一职责原则 (SRP)
+        一个类应该只有一个引起变化的原因。
+        例：一个 PlayerController 同时负责输入、移动、生命值、UI 刷新和存档，改动其中任何一项都要动同一个文件。
+
+        ## 开闭原则 (OCP)
+        应当能在不修改现有代码的情况下添加新功能。
+        例：每增加一种武器或技能，就得在 switch 语句里再加一个 case 的代码。
+
+        ## 里氏替换原则 (LSP)
+        子类放在父类的位置上，不应破坏约定的行为。
+        例：继承 Enemy 的 InvincibleEnemy 在 TakeDamage 中抛出异常或什么都不做，导致调用方必须检查类型。
+
+        ## 接口隔离原则 (ISP)
+        不要让代码依赖它用不到的方法。
+        例：宝箱、门、NPC 都实现同一个庞大的 IInteractable，结果都带着一堆空方法。
+
+        ## 依赖倒置原则 (DIP)
+        上层逻辑应依赖抽象（接口），而不是具体类。
+        例：游戏逻辑通过 FindObjectOfType 或 new 直接抓住特定的存档、音效、广告实现，难以替换或测试。
+        """;
+
+    public const string SampleMarkdownJapanese =
+        """
+        ---
+        name: SOLID 原則
+        description: オブジェクト指向設計の SOLID 原則 5 つをもとに出題します。
+        ---
+        Unity ゲームクライアントのコードで、SOLID 原則に反しているために生じた不便を直す問題を出します。
+
+        - 原則の名前を当てる問題ではなく、原則に反したことによる不便（1 つの変更が何か所にも広がる、機能を 1 つ足すのに既存コードを直す必要がある、テストしにくい）がコードに表れるようにしてください。
+        - MonoBehaviour、ScriptableObject、C# イベント、インターフェースなど、Unity でよく使う道具で解けるようにしてください。
+        - 原則を過剰に適用して、小さなクラスやインターフェースばかり増やした答えは減点します。
+
+        ## 単一責任の原則 (SRP)
+        クラスを変更する理由は 1 つであるべきです。
+        例: 入力処理、移動、HP、UI 更新、セーブを 1 つの PlayerController がすべて担っていて、どれを直しても同じファイルに手を入れることになるコード。
+
+        ## 開放閉鎖の原則 (OCP)
+        新しい機能は既存のコードを修正せずに追加できるべきです。
+        例: 武器やスキルの種類が増えるたびに switch 文に case を足さなければならないコード。
+
+        ## リスコフの置換原則 (LSP)
+        サブクラスは親クラスの代わりに使っても、約束した振る舞いを壊してはいけません。
+        例: Enemy を継承した InvincibleEnemy が TakeDamage で例外を投げたり何もしなかったりするため、呼び出し側が型を調べなければならないコード。
+
+        ## インターフェース分離の原則 (ISP)
+        使わないメソッドに依存させないようにします。
+        例: 宝箱、扉、NPC がすべて 1 つの巨大な IInteractable を実装していて、空のメソッドだらけになっているコード。
+
+        ## 依存性逆転の原則 (DIP)
+        上位のロジックは具象クラスではなく、抽象（インターフェース）に依存すべきです。
+        例: ゲームロジックが FindObjectOfType や new で特定のセーブ・サウンド・広告の実装を直接つかんでいて、差し替えやテストが難しいコード。
         """;
 }

@@ -1,29 +1,29 @@
 ---
-name: SOLID 원칙
-description: 객체지향 설계 원칙 SOLID 다섯 가지로 문제를 냅니다.
+name: SOLID Principles
+description: Problems based on the five SOLID principles of object-oriented design.
 ---
-Unity 게임 클라이언트 코드에서 SOLID 원칙을 어겨 생긴 불편을 고치는 문제를 냅니다.
+Create problems that fix the pain caused by violating the SOLID principles in Unity game client code.
 
-- 원칙 이름을 맞히는 문제가 아니라, 원칙을 어겨서 생긴 불편(수정할 곳이 여러 군데로 퍼짐, 기능 하나 추가에 기존 코드를 고쳐야 함, 테스트하기 어려움)이 코드에서 드러나게 만드세요.
-- MonoBehaviour, ScriptableObject, C# 이벤트, 인터페이스처럼 Unity 에서 흔히 쓰는 도구로 풀 수 있게 하세요.
-- 원칙을 지나치게 적용해 작은 클래스와 인터페이스만 잔뜩 늘린 답은 감점합니다.
+- Don't ask the learner to name the principle. Instead, make the pain of the violation visible in the code (one change spreads to many places, adding a feature means editing existing code, the code is hard to test).
+- Make the problems solvable with tools common in Unity, such as MonoBehaviour, ScriptableObject, C# events, and interfaces.
+- Deduct points for answers that over-apply the principles and just multiply tiny classes and interfaces.
 
-## 단일 책임 원칙 (SRP)
-클래스가 바뀌는 이유는 하나여야 합니다.
-예: 입력 처리, 이동, 체력, UI 갱신, 저장을 한 PlayerController 가 모두 맡고 있어 어느 하나를 고쳐도 같은 파일을 건드리는 코드.
+## Single Responsibility Principle (SRP)
+A class should have only one reason to change.
+Example: one PlayerController handles input, movement, health, UI updates, and saving, so changing any of them means touching the same file.
 
-## 개방-폐쇄 원칙 (OCP)
-새 기능은 기존 코드를 고치지 않고 추가할 수 있어야 합니다.
-예: 무기·스킬 종류가 늘 때마다 switch 문에 case 를 더해야 하는 코드.
+## Open-Closed Principle (OCP)
+You should be able to add new features without modifying existing code.
+Example: code that needs another case in a switch statement every time a new weapon or skill type is added.
 
-## 리스코프 치환 원칙 (LSP)
-자식 클래스는 부모 클래스 자리에 넣어도 약속한 동작을 깨지 않아야 합니다.
-예: Enemy 를 상속한 InvincibleEnemy 가 TakeDamage 에서 예외를 던지거나 아무것도 하지 않아 호출하는 쪽이 타입을 검사해야 하는 코드.
+## Liskov Substitution Principle (LSP)
+A subclass must not break the promised behavior when used in place of its base class.
+Example: an InvincibleEnemy derived from Enemy throws an exception or does nothing in TakeDamage, so callers have to check the type.
 
-## 인터페이스 분리 원칙 (ISP)
-쓰지 않는 메서드에 의존하게 만들지 않습니다.
-예: 상자, 문, NPC 가 모두 하나의 거대한 IInteractable 을 구현하느라 빈 메서드를 잔뜩 가진 코드.
+## Interface Segregation Principle (ISP)
+Don't force code to depend on methods it doesn't use.
+Example: chests, doors, and NPCs all implement one giant IInteractable and end up full of empty methods.
 
-## 의존 역전 원칙 (DIP)
-상위 로직은 구체 클래스가 아니라 추상(인터페이스)에 의존해야 합니다.
-예: 게임 로직이 FindObjectOfType 이나 new 로 특정 저장·사운드·광고 구현을 직접 붙잡고 있어 바꾸거나 테스트하기 어려운 코드.
+## Dependency Inversion Principle (DIP)
+High-level logic should depend on abstractions (interfaces), not on concrete classes.
+Example: game logic grabs a specific save, sound, or ad implementation directly via FindObjectOfType or new, making it hard to swap or test.

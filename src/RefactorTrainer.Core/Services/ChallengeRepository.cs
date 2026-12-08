@@ -44,7 +44,7 @@ public sealed class ChallengeRepository
                     foreach (var c in LoadFile(file))
                     {
                         int index = string.IsNullOrEmpty(c.Id) ? -1 : all.FindIndex(existing => existing.Id == c.Id);
-                        if (index >= 0) all[index] = c; // 목록 순서는 그대로
+                        if (index >= 0) all[index] = WithSolution(all[index], c.ReferenceSolution); // 목록 순서는 그대로
                         else all.Add(c);
                     }
                 }
@@ -56,6 +56,18 @@ public sealed class ChallengeRepository
         }
 
         return new ChallengeRepository(all);
+    }
+
+    /// <summary>
+    /// 내장 문제의 저장본에서는 고친 모범답안만 가져온다. 설명·규칙은 지금 언어의 내장 문제를 쓴다
+    /// (다른 언어로 있을 때 저장한 파일이어도 화면 언어가 섞이지 않게).
+    /// </summary>
+    private static Challenge WithSolution(Challenge builtIn, string solution)
+    {
+        if (string.IsNullOrWhiteSpace(solution)) return builtIn;
+        var copy = LoadJson(JsonSerializer.Serialize(builtIn, JsonOptions))[0];
+        copy.ReferenceSolution = solution;
+        return copy;
     }
 
     /// <summary>챌린지를 폴더의 {Id}.json 으로 저장한다(있으면 덮어씀).</summary>

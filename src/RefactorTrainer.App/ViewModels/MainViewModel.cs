@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text;
 using System.Windows.Input;
 using Microsoft.Extensions.AI;
+using RefactorTrainer.Core.Localization;
 using RefactorTrainer.Core.Models;
 using RefactorTrainer.Core.Services;
 
@@ -64,7 +65,8 @@ public sealed class MainViewModel : ViewModelBase
     public ObservableCollection<ModeOption> Modes { get; }
     public ObservableCollection<Challenge> Challenges { get; }
 
-    public const string AllDifficulties = "전체";
+    /// <summary>난이도 필터의 "전체" 항목. 언어는 시작할 때 정해지므로 지금 언어의 문장을 그대로 구분값으로 쓴다(Easy/Medium/Hard 와 겹치지 않음).</summary>
+    public static string AllDifficulties => Loc.T("main.difficulty.all");
     public IReadOnlyList<string> Difficulties { get; } = new[] { AllDifficulties, "Easy", "Medium", "Hard" };
 
     private string _selectedDifficulty = AllDifficulties;
@@ -135,7 +137,7 @@ public sealed class MainViewModel : ViewModelBase
         var c = SelectedChallenge;
         BeforeCode = c?.BeforeCode ?? "";
         DescriptionText = c is null
-            ? "조건에 맞는 문제가 없습니다. 난이도 필터를 바꾸거나 왼쪽 아래 AI 출제로 문제를 만드세요."
+            ? Loc.T("vm.noChallenges")
             : c.Description.Replace("\n", "  \n"); // 마크다운에서도 줄바꿈 유지
         ThemeText = c?.Theme ?? "";
         DifficultyText = c?.Difficulty ?? "";
@@ -148,7 +150,7 @@ public sealed class MainViewModel : ViewModelBase
         _loadedId = c?.Id;
         SubmissionCode = c is null ? "" : _drafts.GetValueOrDefault(c.Id, c.BeforeCode);
         ClearResults();
-        StatusMessage = "준비됨";
+        StatusMessage = Loc.T("vm.status.ready");
         ResultsShown?.Invoke();
     }
 
@@ -166,7 +168,7 @@ public sealed class MainViewModel : ViewModelBase
             if (!SetField(ref _selectedPack, value)) return;
             Techniques.Clear();
             if (value is null) return;
-            Techniques.Add(new TechniqueOption(value.IsBuiltIn ? "🎲 무작위 기법" : "🎲 무작위 항목", null));
+            Techniques.Add(new TechniqueOption(Loc.T(value.IsBuiltIn ? "vm.technique.randomBuiltIn" : "vm.technique.randomPack"), null));
             foreach (var t in value.Techniques)
                 Techniques.Add(new TechniqueOption(TechniqueLabel(value, t), t));
             SelectedTechnique = Techniques[0];
@@ -174,9 +176,9 @@ public sealed class MainViewModel : ViewModelBase
     }
 
     private static string TechniqueLabel(TrainingPack pack, RefactoringTechnique t) =>
-        pack.IsBuiltIn ? $"{t.Chapter.Split(' ')[0]} · {t.KoreanName}"
-        : t.Chapter == pack.Name ? t.KoreanName
-        : $"{t.Chapter} · {t.KoreanName}";
+        pack.IsBuiltIn ? (t.ChapterNumber is { } n ? $"{Loc.T("catalog.chapterShort", n)} · {t.LocalizedName}" : t.LocalizedName)
+        : t.Chapter == pack.Name ? t.LocalizedName
+        : $"{t.Chapter} · {t.LocalizedName}";
 
     public ObservableCollection<TechniqueOption> Techniques { get; } = new();
 
@@ -201,8 +203,8 @@ public sealed class MainViewModel : ViewModelBase
         var errors = LoadPacks();
         ReloadRepository(SelectedMode?.Id, SelectedChallenge?.Id);
         StatusMessage = errors.Count == 0
-            ? $"출제 팩 {Packs.Count - 1}개를 읽었습니다(내장 리팩터링 2판 제외)."
-            : $"⚠️ 읽지 못한 출제 팩: {string.Join(" / ", errors)}";
+            ? Loc.T("vm.status.packsLoaded", Packs.Count - 1)
+            : Loc.T("vm.status.packsFailed", string.Join(" / ", errors));
     }
 
     public IReadOnlyList<string> GenerateDifficulties { get; } = new[] { "Easy", "Medium", "Hard" };
@@ -292,7 +294,7 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    private string _statusMessage = "준비됨";
+    private string _statusMessage = Loc.T("vm.status.ready");
     public string StatusMessage { get => _statusMessage; private set => SetField(ref _statusMessage, value); }
 
     private string _aiStatus = "";
@@ -314,7 +316,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         SubmissionCode = SelectedChallenge?.BeforeCode ?? "";
         ClearResults();
-        StatusMessage = "원본 코드로 되돌렸습니다.";
+        StatusMessage = Loc.T("vm.status.reset");
     }
 
     /// <summary>난이도 필터를 만족하는 전체 챌린지 중 하나를 무작위로 선택하고, 모드도 그에 맞게 전환한다.</summary>
@@ -325,7 +327,7 @@ public sealed class MainViewModel : ViewModelBase
 
         var choice = pool[_rng.Next(pool.Count)];
         Select(choice.Mode, choice.Id);
-        StatusMessage = $"🎲 랜덤: [{choice.Difficulty}] {choice.Title}";
+        StatusMessage = Loc.T("vm.status.random", choice.Difficulty, choice.Title);
     }
 
     private void Select(string modeId, string challengeId)
@@ -343,7 +345,7 @@ public sealed class MainViewModel : ViewModelBase
         if (SelectedChallenge is null) return;
         if (IsUnchanged(SelectedChallenge))
         {
-            StatusMessage = "원본 코드에서 바뀐 것이 없습니다. 리팩터링한 뒤 평가하세요.";
+            StatusMessage = Loc.T("vm.status.unchangedRules");
             return;
         }
 
@@ -364,7 +366,7 @@ public sealed class MainViewModel : ViewModelBase
         RuleSummary = result.Summary;
         HasRuleResult = true;
         ResultsShown?.Invoke();
-        StatusMessage = $"룰 기반 평가 완료 — {result.Score}점 ({result.Grade})";
+        StatusMessage = Loc.T("vm.status.rulesDone", result.Score, result.Grade);
     }
 
     /// <summary>AI 호출 공통: 바쁨 표시·중지·오류 메시지.</summary>
@@ -383,12 +385,12 @@ public sealed class MainViewModel : ViewModelBase
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "AI 요청을 중지했습니다.";
+            StatusMessage = Loc.T("vm.status.aiCanceled");
         }
         catch (Exception ex)
         {
             onError(AiAgent.DescribeError(ex));
-            StatusMessage = "AI 요청 실패";
+            StatusMessage = Loc.T("vm.status.aiFailed");
         }
         finally
         {
@@ -405,7 +407,7 @@ public sealed class MainViewModel : ViewModelBase
         var technique = SelectedTechnique?.Technique ?? pack.Techniques[_rng.Next(pack.Techniques.Count)];
         var difficulty = GenerateDifficulty;
 
-        await RunAiAsync($"✨ [{pack.Name}] '{technique.KoreanName}' {difficulty} 문제를 만드는 중... (1~3분)", tiedToProblem: false, async (trainer, ct) =>
+        await RunAiAsync(Loc.T("vm.status.generating", pack.Name, technique.LocalizedName, difficulty), tiedToProblem: false, async (trainer, ct) =>
         {
             var existingTitles = _repo.ByMode(pack.Mode)
                 .Where(c => c.Theme == technique.DisplayName)
@@ -415,7 +417,7 @@ public sealed class MainViewModel : ViewModelBase
             ChallengeRepository.Save(challenge, AppSettings.UserChallengesFolder);
             SelectedDifficulty = AllDifficulties;
             ReloadRepository(pack.Mode, challenge.Id);
-            StatusMessage = $"✨ 새 문제를 만들고 저장했습니다: {challenge.Title} (풀던 코드는 문제별로 남아 있습니다)";
+            StatusMessage = Loc.T("vm.status.generated", challenge.Title);
         }, error => StatusMessage = $"⚠️ {error}");
     }
 
@@ -425,12 +427,12 @@ public sealed class MainViewModel : ViewModelBase
 
         if (IsUnchanged(challenge))
         {
-            StatusMessage = "원본 코드에서 바뀐 것이 없습니다. 리팩터링한 뒤 제출하세요.";
+            StatusMessage = Loc.T("vm.status.unchangedAi");
             return;
         }
 
         var submission = SubmissionCode;
-        await RunAiAsync($"🤖 {AiAgent.Names[_settings.Agent]} 로 채점 중...", tiedToProblem: true, async (trainer, ct) =>
+        await RunAiAsync(Loc.T("vm.status.grading", AiAgent.Names[_settings.Agent]), tiedToProblem: true, async (trainer, ct) =>
         {
             var grade = await trainer.GradeAsync(challenge, submission, ct);
             if (SelectedChallenge?.Id != challenge.Id) return;
@@ -445,7 +447,7 @@ public sealed class MainViewModel : ViewModelBase
 
             // 성적 → 해설 → 모범답안 순서로 보여 준다.
             ShowSolution();
-            StatusMessage = $"AI 채점 완료 — {grade.Score}점 ({grade.Grade}). 아래 해설과 모범답안을 확인하세요.";
+            StatusMessage = Loc.T("vm.status.graded", grade.Score, grade.Grade);
         }, error =>
         {
             if (SelectedChallenge?.Id != challenge.Id) return;
@@ -461,11 +463,11 @@ public sealed class MainViewModel : ViewModelBase
     private static string FormatExplanation(AiGrade grade, string? rubric)
     {
         var text = new StringBuilder();
-        AppendSection(text, "잘한 점", grade.Good);
-        AppendSection(text, "아쉬운 점 / 놓친 점", grade.Missing);
+        AppendSection(text, Loc.T("vm.explain.good"), grade.Good);
+        AppendSection(text, Loc.T("vm.explain.missing"), grade.Missing);
         text.AppendLine("---").AppendLine().AppendLine(grade.Explanation);
         if (!string.IsNullOrWhiteSpace(rubric))
-            text.AppendLine().AppendLine("#### 채점 기준").AppendLine(rubric.Replace("\n", "  \n"));
+            text.AppendLine().AppendLine("#### " + Loc.T("vm.explain.rubric")).AppendLine(rubric.Replace("\n", "  \n"));
         return text.ToString().TrimEnd();
     }
 
@@ -484,9 +486,9 @@ public sealed class MainViewModel : ViewModelBase
         var message = SolutionChatInput.Trim();
         SolutionChatInput = "";
         _solutionConversation.Add(new ChatMessage(ChatRole.User, message));
-        SolutionChat.Add(new ChatLine("나", message, IsUser: true));
+        SolutionChat.Add(new ChatLine(Loc.T("vm.chat.me"), message, IsUser: true));
 
-        await RunAiAsync("🤖 모범답안 검토 중...", tiedToProblem: true, async (trainer, ct) =>
+        await RunAiAsync(Loc.T("vm.status.reviewing"), tiedToProblem: true, async (trainer, ct) =>
         {
             var revision = await trainer.ReviseSolutionAsync(challenge, _solutionConversation, ct);
             if (SelectedChallenge is not { } current || current.Id != challenge.Id) return;
@@ -500,13 +502,13 @@ public sealed class MainViewModel : ViewModelBase
                 ChallengeRepository.Save(current, AppSettings.UserChallengesFolder);
                 OnPropertyChanged(nameof(SolutionText));
                 OnPropertyChanged(nameof(SavedFileAction));
-                StatusMessage = "📘 모범답안을 고쳐 저장했습니다.";
+                StatusMessage = Loc.T("vm.status.solutionRevised");
             }
             else
             {
-                StatusMessage = "AI 답변을 받았습니다(모범답안은 그대로).";
+                StatusMessage = Loc.T("vm.status.solutionReply");
             }
-        }, error => SolutionChat.Add(new ChatLine("오류", error, IsUser: false, IsError: true)));
+        }, error => SolutionChat.Add(new ChatLine(Loc.T("vm.chat.error"), error, IsUser: false, IsError: true)));
 
         // 답을 못 받은 질문(실패·중지)은 대화에서 빼서 다음 질문에 섞이지 않게 한다.
         if (_solutionConversation.Count > 0 && _solutionConversation[^1].Role == ChatRole.User)
@@ -518,12 +520,12 @@ public sealed class MainViewModel : ViewModelBase
         if (SolutionVisible)
         {
             SolutionVisible = false;
-            StatusMessage = "모범 답안을 숨겼습니다.";
+            StatusMessage = Loc.T("vm.status.solutionHidden");
         }
         else
         {
             ShowSolution();
-            StatusMessage = "모범 답안을 표시합니다.";
+            StatusMessage = Loc.T("vm.status.solutionShown");
         }
     }
 
@@ -585,7 +587,7 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>저장 파일이 있는 문제에서: AI 가 만든 문제는 지우고, 내장 문제는 고친 모범답안을 원래대로.</summary>
     public string? SavedFileAction =>
         SelectedChallenge is { } c && ChallengeRepository.SavedFile(c, AppSettings.UserChallengesFolder) != null
-            ? (BuiltInChallenges.All.Any(b => b.Id == c.Id) ? "원래 모범답안으로 되돌리기" : "이 문제 삭제")
+            ? Loc.T(BuiltInChallenges.All.Any(b => b.Id == c.Id) ? "vm.savedAction.revert" : "vm.savedAction.delete")
             : null;
 
     public void DeleteSavedFile()
@@ -597,20 +599,22 @@ public sealed class MainViewModel : ViewModelBase
         System.IO.File.Delete(path);
         if (!isBuiltIn) _drafts.Remove(c.Id);
         ReloadRepository(SelectedMode?.Id, null);
-        StatusMessage = isBuiltIn ? "모범답안을 원래대로 되돌렸습니다." : $"문제를 지웠습니다: {c.Title}";
+        StatusMessage = isBuiltIn ? Loc.T("vm.status.solutionReverted") : Loc.T("vm.status.challengeDeleted", c.Title);
     }
 
     private async Task RefreshAiStatusAsync()
     {
         var name = AiAgent.Names[_settings.Agent];
-        var model = (string.IsNullOrWhiteSpace(_settings.Model) ? "기본 모델" : _settings.Model)
+        var model = (string.IsNullOrWhiteSpace(_settings.Model) ? Loc.T("ai.defaultModel") : _settings.Model)
                     + (string.IsNullOrWhiteSpace(_settings.Effort) ? "" : $" · effort {_settings.Effort}");
-        AiStatus = $"AI: {name} · {model} · 확인 중...";
+        AiStatus = $"AI: {name} · {model} · {Loc.T("ai.state.checking")}";
         string state;
         try
         {
             var status = await AiAgent.Create(_settings.Agent).GetStatusAsync();
-            state = !status.IsInstalled ? "설치 안 됨" : status.IsLoggedIn ? "로그인됨" : "로그인 필요";
+            state = !status.IsInstalled ? Loc.T("ai.state.notInstalled")
+                : status.IsLoggedIn ? Loc.T("ai.state.loggedIn")
+                : Loc.T("ai.state.loginRequired");
         }
         catch (Exception ex)
         {

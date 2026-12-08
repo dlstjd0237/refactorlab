@@ -8,6 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- 언어별 문자열: i18n/<언어>/<파일>.json 으로 넣는다(Loc 가 읽음). -->
+    <EmbeddedResource Include="Localization\Strings\**\*.json" LogicalName="i18n/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\external\AgentCli.Extensions.AI\AgentCli.Extensions.AI.csproj" />
   </ItemGroup>
 

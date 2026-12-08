@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using AgentCli.Extensions.AI;
+using RefactorTrainer.Core.Localization;
 using RefactorTrainer.Core.Services;
 using Wpf.Ui.Controls;
 using MessageBox = System.Windows.MessageBox;
@@ -27,6 +28,8 @@ public partial class SettingsWindow : FluentWindow
         RefreshEfforts();
         CbAgent.ItemsSource = AiAgent.Names;
         CbAgent.SelectedValue = _settings.Agent;
+        CbLanguage.ItemsSource = Loc.Languages;
+        CbLanguage.SelectedValue = Loc.Normalize(_settings.Language);
         TbFolder.Text = AppSettings.UserChallengesFolder;
         TbPacksFolder.Text = AppSettings.PacksFolder;
         RbLight.IsChecked = _settings.Theme == AppSettings.ThemeLight;
@@ -40,7 +43,7 @@ public partial class SettingsWindow : FluentWindow
     {
         var agentId = SelectedAgent;
         var typedModel = CbModel.Text;
-        TbStatus.Text = "확인 중...";
+        TbStatus.Text = Loc.T("ai.state.checking");
         _models = [];
         CbModel.ItemsSource = null;
         CbModel.Text = agentId == _settings.Agent ? typedModel : "";
@@ -50,7 +53,9 @@ public partial class SettingsWindow : FluentWindow
             var agent = AiAgent.Create(agentId);
             var status = await agent.GetStatusAsync();
             if (agentId != SelectedAgent) return;
-            TbStatus.Text = !status.IsInstalled ? "설치 안 됨" : status.IsLoggedIn ? $"로그인됨 · 버전 {status.Version}" : "로그인 필요";
+            TbStatus.Text = !status.IsInstalled ? Loc.T("ai.state.notInstalled")
+                : status.IsLoggedIn ? Loc.T("settings.ai.loggedInVersion", status.Version)
+                : Loc.T("ai.state.loginRequired");
             if (status.IsLoggedIn)
             {
                 var models = await agent.GetModelsAsync();
@@ -81,7 +86,7 @@ public partial class SettingsWindow : FluentWindow
         var efforts = model?.SupportedEfforts.ToList() ?? [];
         if (_models.Count == 0 && _effort != "") efforts.Add(_effort); // 목록을 못 가져와도 저장된 값은 유지
 
-        var defaultLabel = model?.DefaultEffort is { } defaultEffort ? $"기본 ({defaultEffort})" : "기본";
+        var defaultLabel = model?.DefaultEffort is { } defaultEffort ? Loc.T("settings.ai.effortDefaultWith", defaultEffort) : Loc.T("settings.ai.effortDefault");
         var effort = _effort;
         CbEffort.ItemsSource = new[] { new KeyValuePair<string, string>("", defaultLabel) }
             .Concat(efforts.Select(e => new KeyValuePair<string, string>(e, e)))
@@ -95,7 +100,7 @@ public partial class SettingsWindow : FluentWindow
         try
         {
             AiAgent.Create(SelectedAgent).OpenLoginWindow();
-            TbStatus.Text = "로그인 창에서 로그인을 마친 뒤 이 창을 저장하고 다시 여세요.";
+            TbStatus.Text = Loc.T("settings.ai.loginHint");
         }
         catch (Exception ex)
         {
@@ -105,6 +110,7 @@ public partial class SettingsWindow : FluentWindow
 
     private void OnSaveClick(object sender, RoutedEventArgs e)
     {
+        _settings.Language = CbLanguage.SelectedValue as string ?? Loc.Default;
         _settings.Agent = SelectedAgent;
         _settings.Model = CbModel.Text?.Trim() ?? "";
         _settings.Effort = _effort;
@@ -129,7 +135,7 @@ public partial class SettingsWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"예시 팩을 만들지 못했습니다: {ex.Message}", "설정",
+            MessageBox.Show(this, Loc.T("settings.packs.createFailed", ex.Message), Loc.T("settings.title"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -143,7 +149,7 @@ public partial class SettingsWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"열지 못했습니다: {ex.Message}", "설정",
+            MessageBox.Show(this, Loc.T("settings.openFailed", ex.Message), Loc.T("settings.title"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

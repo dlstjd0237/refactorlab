@@ -1,21 +1,25 @@
-# RefactorTrainer — Unity/axmol 리팩토링 트레이너
+# RefactorTrainer — a refactoring trainer for Unity/axmol developers
 
-게임 클라이언트 개발자(Unity C# / axmol C++)가 **최적화**와 **코드 가독성·구조** 실력을 기르도록 만든 데스크톱 훈련 프로그램입니다.
+**English** | [한국어](README.ko.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-흐름:
+A desktop practice app that helps game client developers (Unity C# / axmol C++) build skill in **optimization** and **code readability and structure**.
 
-1. 문제를 고릅니다 — 내장 문제(최적화 / 가독성 / 구조 / 안전성 / 자료구조) 또는 **AI 가 「리팩터링 2판」이나 직접 추가한 출제 팩 기준으로 새로 만든 문제**
-2. 원본 코드를 보고 오른쪽 에디터에서 **직접 리팩토링**
-3. **AI 채점·해설** → 성적 → 해설 → 모범답안 순서로 받습니다
-4. 모범답안이 이상하면 **AI 와 이야기해 고칩니다**(고친 답은 바로 저장)
+> The app is available in **English, 한국어, 简体中文 and 日本語** (Settings ⚙ → Language, English by default). The AI writes problems, grading and feedback in the language you choose.
 
-AI 는 이 PC 에 로그인된 **Claude Code**(Claude 구독) 또는 **Codex**(ChatGPT 구독) CLI 를 그대로 씁니다. API 키가 필요 없습니다.
+How it works:
+
+1. Pick a problem: a built-in one (optimization / readability / architecture / safety / data structures), or **a new one the AI writes from *Refactoring, 2nd Edition* or from a training pack you add**
+2. Read the original code and **refactor it yourself** in the editor on the right
+3. Get **AI grading and feedback**: score, then explanation, then the model answer
+4. If the model answer looks wrong, **talk it through with the AI** and fix it (the fixed answer is saved right away)
+
+The AI runs through the **Claude Code** (Claude subscription) or **Codex** (ChatGPT subscription) CLI you are already signed in to on your PC. No API key is needed.
 
 ---
 
-## 빠른 시작
+## Quick start
 
-요구사항: Windows, .NET 8 SDK, AI 기능을 쓰려면 [Claude Code](https://docs.claude.com/en/docs/claude-code) 또는 [Codex CLI](https://github.com/openai/codex) 설치·로그인.
+Requirements: Windows, .NET 8 SDK. For the AI features, install and sign in to [Claude Code](https://docs.claude.com/en/docs/claude-code) or the [Codex CLI](https://github.com/openai/codex).
 
 ```powershell
 git clone https://github.com/dlstjd0237/refactorlab.git
@@ -23,7 +27,7 @@ cd refactorlab
 dotnet run --project src/RefactorTrainer.App -c Release
 ```
 
-단일 exe 만들기(자체 포함, .NET 설치 없이 실행):
+Build a single self-contained exe (runs without .NET installed):
 
 ```powershell
 dotnet publish src/RefactorTrainer.App -c Release -r win-x64 --self-contained true `
@@ -33,28 +37,28 @@ dotnet publish src/RefactorTrainer.App -c Release -r win-x64 --self-contained tr
 
 ---
 
-## 사용법
+## Usage
 
-### 화면
+### Layout
 
-| 위치 | 내용 |
+| Area | Contents |
 |---|---|
-| 왼쪽 | 모드 · 난이도 필터 · 문제 목록, 맨 아래 **AI 출제** |
-| 가운데 | 문제 설명, 원본 코드(읽기 전용) · 내 리팩토링(편집), 아래 버튼 |
-| 오른쪽 | 결과: AI 점수 → 룰 점수 → 해설·채점 기준 → 모범답안 → 모범답안 대화 |
-| 아래 | 진행 상태, 지금 쓰는 AI · 모델 · 로그인 상태 |
+| Left | Mode, difficulty filter, problem list; **AI problem generator** at the bottom |
+| Center | Problem description, original code (read-only) and your refactoring (editable), action buttons |
+| Right | Results: AI score → rule score → explanation and rubric → model answer → model-answer chat |
+| Bottom | Progress, and the AI, model and sign-in status in use |
 
-다른 문제로 옮겨도 풀던 코드는 문제별로 남아 있습니다(앱을 끄면 사라짐). 채점·대화 중에 문제를 바꾸면 그 요청은 중지됩니다.
+Your work in progress is kept per problem when you switch problems (it is lost when the app closes). Switching problems during grading or a chat cancels that request.
 
-### AI 출제
+### AI-generated problems
 
-왼쪽 아래에서 출제 팩(기본: 리팩터링 2판), 기법(리팩터링 2판은 6~12장 카탈로그 66개, 또는 무작위), 난이도를 고르고 **문제 만들기**를 누릅니다(1~3분).
-AI 가 Unity C# 원본 코드 · 문제 설명 · 채점 기준 · **AI 가 생각한 정답**을 함께 만들고,
-`%APPDATA%\RefactorTrainer\challenges\<팩 id>-<날짜>.json` 으로 저장합니다(리팩터링 2판은 `r2-<날짜>.json`). 모드 「<팩 이름> (AI 출제)」에 쌓입니다.
+At the bottom left, pick a training pack (default: *Refactoring, 2nd Edition*), a technique (for the built-in pack, the 66 techniques of the catalog in chapters 6–12, or random) and a difficulty, then press **Generate** (1–3 minutes).
+The AI writes the original Unity C# code, the problem description, the rubric and **its own model answer**, and saves them to
+`%APPDATA%\RefactorTrainer\challenges\<pack id>-<date>.json` (`r2-<date>.json` for the built-in pack). They appear under the mode "<pack name> (AI)".
 
-### 출제 팩 추가하기 (스킬처럼)
+### Adding training packs (like skills)
 
-AI 출제 기준은 **출제 팩**으로 늘릴 수 있습니다. 「리팩터링 2판」은 내장 팩이고, 나머지는 폴더 하나에 `PACK.md` 하나를 넣어 추가합니다(Claude Code 스킬의 `SKILL.md` 와 같은 방식).
+You can add your own criteria for AI-generated problems as **training packs**. *Refactoring, 2nd Edition* is built in; each additional pack is one folder with one `PACK.md`, the same idea as a Claude Code skill's `SKILL.md`.
 
 ```
 %APPDATA%\RefactorTrainer\packs\
@@ -64,112 +68,114 @@ AI 출제 기준은 **출제 팩**으로 늘릴 수 있습니다. 「리팩터�
 
 ```markdown
 ---
-name: SOLID 원칙
-description: 객체지향 설계 원칙 SOLID 다섯 가지로 문제를 냅니다.
+name: SOLID principles
+description: Problems on the five SOLID object-oriented design principles.
 id: solid
 ---
-첫 제목 전까지의 글은 AI 에게 주는 공통 지침입니다.
-(어떤 코드를 내야 하는지, 무엇을 감점할지 등)
+Everything before the first heading is shared guidance for the AI
+(what kind of code to write, what to take points off for, and so on).
 
-## 단일 책임 원칙 (SRP)
-이 항목으로 문제를 낼 때 AI 가 참고할 설명.
+## Single Responsibility Principle (SRP)
+Notes the AI uses when writing a problem for this item.
 
-## 개방-폐쇄 원칙 (OCP)
+## Open/Closed Principle (OCP)
 ...
 ```
 
-- 머리말: `name` 은 목록에 보일 이름, `description` 은 모드 설명(선택), `id` 는 문제 Id·파일 이름에 쓰입니다(선택, 없으면 폴더 이름).
-- `##` 제목 하나가 문제를 낼 항목 하나입니다. 항목을 묶고 싶으면 `##` 를 묶음 이름으로, `###` 를 항목으로 씁니다.
-- 지침과 항목 설명은 출제·채점·모범답안 대화에 모두 들어갑니다.
-- 설정(⚙) → **출제 팩 폴더**에서 폴더를 열거나 **예시 팩 만들기**로 [`docs/sample-pack/solid/PACK.md`](docs/sample-pack/solid/PACK.md)와 같은 예시를 만들 수 있습니다.
-- 팩을 고친 뒤에는 AI 출제 칸의 ↻ 버튼으로 다시 읽습니다. 읽지 못한 팩은 아래 상태 줄에 이유가 나옵니다.
-- 만든 문제는 모드 「<팩 이름> (AI 출제)」에 쌓입니다. 팩을 지워도 이미 만든 문제는 남습니다.
-- 코드는 Unity C# 기준입니다(에디터·채점 프롬프트가 C#).
+- Front matter: `name` is shown in the list, `description` is the mode description (optional), `id` is used in problem ids and file names (optional; defaults to the folder name).
+- Each `##` heading is one item to write problems for. To group items, use `##` for group names and `###` for items.
+- The guidance and item notes are sent to the AI when it writes problems, grades them and discusses the model answer.
+- In Settings (⚙) → **Training pack folder**, open the folder, or press **Create sample pack** to create an example like [`docs/sample-pack/solid/PACK.md`](docs/sample-pack/solid/PACK.md), written in the language you have selected.
+- After editing a pack, press ↻ in the generator panel to reload. Packs that fail to load are reported, with the reason, in the status bar.
+- Problems you generate stay under the mode "<pack name> (AI)", even if you delete the pack later. Each problem stays in the language it was generated in.
+- Code is Unity C# (the editor and grading prompts assume C#).
 
-### 채점 · 해설 · 모범답안
+### Grading, explanations and model answers
 
-- **AI 채점 · 해설** — 원본에서 바뀐 게 있어야 제출됩니다. 점수(0~100)와 잘한 점 · 아쉬운 점 · 해설(해당 기법의 동기와 절차) · 채점 기준을 보여 주고, 이어서 모범답안을 엽니다. 동작이 바뀐 제출은 40점을 넘지 않게 채점합니다.
-- **룰 기반 평가** — 내장 문제만. API 없이 정규식 규칙으로 즉시 채점합니다(이것도 원본에서 바뀐 게 있어야 함).
-- **모범 답안** — 채점에 성공한 뒤에만 열립니다(먼저 풀어 보도록).
-- 내장 문제는 이미 정답이 있으므로 AI 는 채점·해설만 합니다.
+- **AI grading and explanation**: you can submit only after changing something. You get a score (0–100), what you did well, what is missing, an explanation (the motivation and steps of the technique) and the rubric, and then the model answer opens. A submission that changes behavior scores no more than 40.
+- **Rule-based check**: built-in problems only. Grades instantly with regex rules, no AI needed (this also requires a change from the original).
+- **Model answer**: opens only after a successful grading, so you try first.
+- Built-in problems already have answers, so the AI only grades and explains them.
 
-### 모범답안 대화
+### Model-answer chat
 
-모범답안 아래 입력칸에 이상한 점을 적으면 AI 가 검토합니다. 맞으면 고친 코드를 모범답안에 반영하고 바로 저장합니다(틀린 지적이면 이유를 설명하고 그대로 둡니다).
-AI 가 예시로 보여 주는 코드는 대화에만 남고, 모범답안을 고칠 때만 따로 표시한 전체 코드로 바꿉니다.
-내장 문제의 모범답안을 고치면 같은 Id 의 JSON 이 저장 폴더에 생기고, 다음 실행부터 그 답을 씁니다.
+Type what looks wrong in the box under the model answer and the AI reviews it. If you are right, it applies the fixed code to the model answer and saves it; if not, it explains why and leaves the answer as is.
+Example code the AI shows stays in the chat; only a full solution it marks separately replaces the model answer.
+If you fix a built-in problem's model answer, a JSON file with the same id is created in the save folder and used from then on.
 
-### 문제 삭제 · 모범답안 되돌리기
+### Deleting problems and restoring model answers
 
-저장 파일이 있는 문제는 제목 옆에 🗑 버튼이 보입니다. AI 가 만든 문제면 **문제 삭제**, 내장 문제면 **원래 모범답안으로 되돌리기**입니다(확인 창을 거침).
+Problems with a saved file show a 🗑 button next to the title: **Delete problem** for AI-generated problems, **Restore original model answer** for built-in ones (with a confirmation dialog).
 
-### 설정 (⚙)
+### Settings (⚙)
 
-- **AI** — Claude Code / Codex, 로그인 상태 확인, [로그인 창 열기]
-- **모델 · Effort(생각 강도)** — 로그인된 CLI 에서 모델 목록과 모델별 effort 단계(low ~ max)를 가져옵니다. 비우면 CLI 기본값. effort 가 높을수록 꼼꼼하지만 느립니다.
-- **테마** — Windows 설정 따라가기 / 라이트 / 다크
-- **문제 저장 폴더** — AI 가 만든 문제와 고친 모범답안. 직접 만든 `*.json` 을 넣어도 함께 로드됩니다(스키마: [`docs/sample-challenge.json`](docs/sample-challenge.json), `rules[].kind` = `addGoodPattern` · `removeAntiPattern` · `replace`).
+- **Language**: English (default), 한국어, 简体中文, 日本語. Applies to the screens, the built-in problems and the AI's answers; the app restarts to switch.
+- **AI**: Claude Code / Codex, sign-in status, [open sign-in window]
+- **Model and effort**: reads the model list and each model's effort levels (low to max) from the signed-in CLI. Leave empty for the CLI default. Higher effort is more thorough but slower.
+- **Theme**: follow Windows / light / dark
+- **Problem folder**: AI-generated problems and fixed model answers. Any `*.json` you put there is loaded too (schema: [`docs/sample-challenge.json`](docs/sample-challenge.json), `rules[].kind` = `addGoodPattern` · `removeAntiPattern` · `replace`).
+- **Training pack folder**: see above.
 
-설정은 `%APPDATA%\RefactorTrainer\settings.json` 에 저장됩니다.
+Settings are saved to `%APPDATA%\RefactorTrainer\settings.json`.
 
-### 코드 에디터
+### Code editor
 
-[AvalonEdit](https://github.com/icsharpcode/AvalonEdit) 기반: C# 구문 강조(VS Code Dark+/Light+ 색), 줄 번호, 자동완성(입력 시 자동 또는 **Ctrl+Space** — C# 키워드 + Unity API + 현재 코드 식별자).
+Based on [AvalonEdit](https://github.com/icsharpcode/AvalonEdit): C# syntax highlighting (VS Code Dark+/Light+ colors), line numbers, completion (as you type or with **Ctrl+Space**: C# keywords, Unity APIs and identifiers in the current code).
 
 ---
 
-## 내장 챌린지 (5개 모드 · 22개)
+## Built-in challenges (5 modes, 22 problems)
 
-| 모드 | 챌린지 | 난이도 |
+| Mode | Challenge | Difficulty |
 |---|---|---|
-| 최적화 | Update에서 매 프레임 GetComponent 호출 | Easy |
-| 최적화 | 태그 비교에 .tag == 문자열 → CompareTag | Easy |
-| 최적화 | Update에서 매 프레임 메모리 할당 (new/LINQ/Distance) | Medium |
-| 최적화 | 루프에서 문자열 += → StringBuilder | Medium |
-| 최적화 | 총알을 매번 Instantiate/Destroy → 오브젝트 풀링 | Hard |
-| 가독성 | 깊게 중첩된 if → 가드 클로즈 | Easy |
-| 가독성 | 의미 없는 이름 + 매직 넘버 | Easy |
-| 가독성 | if로 true/false 반환 → 식 직접 반환 | Easy |
-| 가독성 | 한 메서드가 너무 많은 일 → 메서드 분해 | Medium |
-| 가독성 | 모호한 이름 + 설명 주석 → 이름으로 설명 | Medium |
-| 구조 | 상태·저장·UI를 한 클래스가 다 함 (SRP) | Medium |
-| 구조 | enum switch 분기 → 다형성 | Medium |
-| 구조 | FindObjectOfType → [SerializeField] 주입 | Medium |
-| 구조 | 시스템 직접 호출(강결합) → C# 이벤트 | Hard |
-| 구조 | 구체 클래스 직접 new → 인터페이스 의존(DI) | Hard |
-| 안전성 | null일 수 있는 인자 바로 사용 → null 가드 | Easy |
-| 안전성 | 0 검사 없는 나눗셈 + 정수 나눗셈 | Easy |
-| 안전성 | float == 정확 비교 → 근사 비교 | Easy |
-| 안전성 | foreach 중 컬렉션 Remove → 안전 제거 | Medium |
-| 자료구조 | 루프 안 List.Contains → HashSet | Medium |
-| 자료구조 | 리스트 선형 탐색 → Dictionary 조회 | Medium |
-| 자료구조 | 비제네릭 ArrayList(박싱) → 제네릭 컬렉션 | Medium |
+| Optimization | GetComponent called every frame in Update | Easy |
+| Optimization | Tag comparison with .tag == string → CompareTag | Easy |
+| Optimization | Allocations every frame in Update (new/LINQ/Distance) | Medium |
+| Optimization | String += in a loop → StringBuilder | Medium |
+| Optimization | Instantiate/Destroy for every bullet → object pooling | Hard |
+| Readability | Deeply nested ifs → guard clauses | Easy |
+| Readability | Meaningless names + magic numbers | Easy |
+| Readability | if returning true/false → return the expression | Easy |
+| Readability | One method doing too much → decompose | Medium |
+| Readability | Vague names + explanatory comments → names that explain | Medium |
+| Architecture | One class handles state, saving and UI (SRP) | Medium |
+| Architecture | enum switch branches → polymorphism | Medium |
+| Architecture | FindObjectOfType → [SerializeField] injection | Medium |
+| Architecture | Direct system calls (tight coupling) → C# events | Hard |
+| Architecture | new on concrete classes → depend on interfaces (DI) | Hard |
+| Safety | Using a possibly null argument → null guard | Easy |
+| Safety | Division without a zero check + integer division | Easy |
+| Safety | Exact float == comparison → approximate comparison | Easy |
+| Safety | Removing from a collection inside foreach → safe removal | Medium |
+| Data structures | List.Contains in a loop → HashSet | Medium |
+| Data structures | Linear search in a list → Dictionary lookup | Medium |
+| Data structures | Non-generic ArrayList (boxing) → generic collections | Medium |
 
 ---
 
-## 구성
+## Project layout
 
-| 프로젝트 | 역할 |
+| Project | Role |
 |---|---|
-| `RefactorTrainer.Core` | 챌린지 데이터·저장, 룰 기반 평가기, AI 출제·채점·모범답안 대화(`AiTrainer`), 리팩터링 2판 카탈로그, 출제 팩(`TrainingPacks`), 설정. WPF 비의존. |
-| `RefactorTrainer.App` | WPF 데스크톱 UI (MVVM, [WPF-UI](https://github.com/lepoco/wpfui) Fluent 테마, [MdXaml](https://github.com/whistyun/MdXaml) 마크다운). |
-| `RefactorTrainer.SelfTest` | 내장 챌린지 룰 검증 + 가짜 AI 답으로 출제·채점·모범답안 수정·저장, 출제 팩 읽기·프롬프트 검증. |
-| `external/AgentCli.Extensions.AI` | 로그인된 Claude Code·Codex CLI 를 `IChatClient` 로 쓰는 라이브러리(소스 포함, MIT). |
+| `RefactorTrainer.Core` | Challenge data and storage, rule-based evaluator, AI generation, grading and model-answer chat (`AiTrainer`), the *Refactoring, 2nd Edition* catalog, training packs (`TrainingPacks`), settings. No WPF dependency. |
+| `RefactorTrainer.App` | WPF desktop UI (MVVM, [WPF-UI](https://github.com/lepoco/wpfui) Fluent theme, [MdXaml](https://github.com/whistyun/MdXaml) markdown). |
+| `RefactorTrainer.SelfTest` | Checks the built-in challenge rules, and uses fake AI answers to check generation, grading, model-answer fixes, saving, and training-pack loading and prompts. |
+| `external/AgentCli.Extensions.AI` | Library that uses the signed-in Claude Code and Codex CLIs as an `IChatClient` (source included, MIT). |
 
-### 자체 점검
+### Self-checks
 
 ```powershell
-# 룰 무결성 + AI 출제·채점·저장 검증 (AI 호출 없음)
+# Rule integrity + AI generation, grading and saving checks (no AI calls)
 dotnet run --project src/RefactorTrainer.SelfTest
 
-# 앱 시작 무결성 검증 (창 구성·렌더 후 즉시 종료, exit 0이면 정상)
+# App startup check (builds and renders the window, then exits; exit code 0 means OK)
 dotnet run --project src/RefactorTrainer.App -- --smoke
 ```
 
 ---
 
-## 평가 원리 메모
+## Notes on grading
 
-- **룰 기반**은 빠르고 결정적이지만 "정해진 포인트"만 봅니다. 정규식 휴리스틱이라 의도는 같아도 표현이 다르면 놓칠 수 있습니다.
-- **AI 채점**은 자유로운 리팩토링도 맥락으로 이해하고 회귀·트레이드오프까지 짚지만, 같은 제출도 몇 점씩 달라질 수 있고 한 번에 20~60초 걸립니다.
-- 두 방식을 함께 보면 "객관적 체크리스트 + 전문가 리뷰"를 동시에 얻습니다.
+- **Rule-based** checks are fast and deterministic but only look at fixed points. They are regex heuristics, so a different way of writing the same idea can be missed.
+- **AI grading** understands free-form refactoring in context and points out regressions and trade-offs, but the same submission can vary by a few points, and each grading takes 20–60 seconds.
+- Together they give you an objective checklist and an expert review at once.

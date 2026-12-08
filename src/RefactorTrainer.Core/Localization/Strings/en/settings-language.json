@@ -1,0 +1,5 @@
+{
+  "settings.language": "Language",
+  "settings.language.hint": "Language for the screens and for the AI's problems and feedback. Takes effect after a restart.",
+  "settings.language.restart": "The language changes after a restart. Restart now?\n\nCode you are working on that has not been graded will be lost."
+}

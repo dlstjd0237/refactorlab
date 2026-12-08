@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using RefactorTrainer.Core.Localization;
 
 namespace RefactorTrainer.App.Editor;
 
@@ -8,84 +9,85 @@ namespace RefactorTrainer.App.Editor;
 /// </summary>
 public static class CompletionCatalog
 {
+    // kind: 종류 id(completion.kind.<id> 로 표시). desc: "completion." 으로 시작하면 문장 키, 아니면 그대로(코드·네임스페이스).
     private static readonly (string text, string kind, string desc)[] Static =
     {
         // C# 키워드
-        ("public", "키워드", ""), ("private", "키워드", ""), ("protected", "키워드", ""),
-        ("internal", "키워드", ""), ("static", "키워드", ""), ("readonly", "키워드", ""),
-        ("const", "키워드", ""), ("abstract", "키워드", ""), ("virtual", "키워드", ""),
-        ("override", "키워드", ""), ("sealed", "키워드", ""), ("partial", "키워드", ""),
-        ("class", "키워드", ""), ("struct", "키워드", ""), ("interface", "키워드", ""),
-        ("enum", "키워드", ""), ("namespace", "키워드", ""), ("using", "키워드", ""),
-        ("return", "키워드", ""), ("if", "키워드", ""), ("else", "키워드", ""),
-        ("for", "키워드", ""), ("foreach", "키워드", ""), ("while", "키워드", ""),
-        ("switch", "키워드", ""), ("case", "키워드", ""), ("break", "키워드", ""),
-        ("continue", "키워드", ""), ("new", "키워드", ""), ("this", "키워드", ""),
-        ("base", "키워드", ""), ("null", "키워드", ""), ("true", "키워드", ""),
-        ("false", "키워드", ""), ("var", "키워드", ""), ("void", "키워드", ""),
-        ("event", "키워드", ""), ("get", "키워드", ""), ("set", "키워드", ""),
-        ("yield", "키워드", ""), ("in", "키워드", ""), ("out", "키워드", ""),
-        ("bool", "타입", ""), ("int", "타입", ""), ("float", "타입", ""),
-        ("double", "타입", ""), ("string", "타입", ""), ("object", "타입", ""),
+        ("public", "keyword", ""), ("private", "keyword", ""), ("protected", "keyword", ""),
+        ("internal", "keyword", ""), ("static", "keyword", ""), ("readonly", "keyword", ""),
+        ("const", "keyword", ""), ("abstract", "keyword", ""), ("virtual", "keyword", ""),
+        ("override", "keyword", ""), ("sealed", "keyword", ""), ("partial", "keyword", ""),
+        ("class", "keyword", ""), ("struct", "keyword", ""), ("interface", "keyword", ""),
+        ("enum", "keyword", ""), ("namespace", "keyword", ""), ("using", "keyword", ""),
+        ("return", "keyword", ""), ("if", "keyword", ""), ("else", "keyword", ""),
+        ("for", "keyword", ""), ("foreach", "keyword", ""), ("while", "keyword", ""),
+        ("switch", "keyword", ""), ("case", "keyword", ""), ("break", "keyword", ""),
+        ("continue", "keyword", ""), ("new", "keyword", ""), ("this", "keyword", ""),
+        ("base", "keyword", ""), ("null", "keyword", ""), ("true", "keyword", ""),
+        ("false", "keyword", ""), ("var", "keyword", ""), ("void", "keyword", ""),
+        ("event", "keyword", ""), ("get", "keyword", ""), ("set", "keyword", ""),
+        ("yield", "keyword", ""), ("in", "keyword", ""), ("out", "keyword", ""),
+        ("bool", "type", ""), ("int", "type", ""), ("float", "type", ""),
+        ("double", "type", ""), ("string", "type", ""), ("object", "type", ""),
 
         // .NET 컬렉션
-        ("List", "타입", "System.Collections.Generic"),
-        ("Dictionary", "타입", "System.Collections.Generic"),
-        ("Queue", "타입", "System.Collections.Generic"),
-        ("Stack", "타입", "System.Collections.Generic"),
-        ("HashSet", "타입", "System.Collections.Generic"),
-        ("IEnumerator", "타입", "코루틴 반환형"),
-        ("Action", "타입", "System — 델리게이트"),
-        ("Func", "타입", "System — 델리게이트"),
+        ("List", "type", "System.Collections.Generic"),
+        ("Dictionary", "type", "System.Collections.Generic"),
+        ("Queue", "type", "System.Collections.Generic"),
+        ("Stack", "type", "System.Collections.Generic"),
+        ("HashSet", "type", "System.Collections.Generic"),
+        ("IEnumerator", "type", "completion.coroutineReturn"),
+        ("Action", "type", "completion.delegate"),
+        ("Func", "type", "completion.delegate"),
 
         // Unity 라이프사이클 / 핵심 타입
-        ("MonoBehaviour", "Unity", "스크립트 베이스 클래스"),
-        ("Awake", "Unity", "생성 시 1회 — 캐싱에 적합"),
-        ("Start", "Unity", "첫 프레임 전 1회"),
-        ("Update", "Unity", "매 프레임"),
-        ("FixedUpdate", "Unity", "물리 프레임"),
-        ("LateUpdate", "Unity", "Update 이후"),
-        ("OnEnable", "Unity", ""), ("OnDisable", "Unity", ""), ("OnDestroy", "Unity", ""),
-        ("GameObject", "Unity", ""), ("Transform", "Unity", ""),
-        ("Rigidbody", "Unity", ""), ("Rigidbody2D", "Unity", ""),
-        ("Collider", "Unity", ""), ("Component", "Unity", ""),
-        ("Vector2", "Unity", ""), ("Vector3", "Unity", ""), ("Quaternion", "Unity", ""),
-        ("Mathf", "Unity", ""), ("Time", "Unity", ""), ("Input", "Unity", ""),
-        ("Debug", "Unity", ""), ("Camera", "Unity", ""), ("Color", "Unity", ""),
-        ("Coroutine", "Unity", ""), ("WaitForSeconds", "Unity", ""),
-        ("Animator", "Unity", ""), ("AudioSource", "Unity", ""), ("AudioClip", "Unity", ""),
-        ("ScriptableObject", "Unity", ""), ("SerializeField", "Unity", "인스펙터 주입 어트리뷰트"),
+        ("MonoBehaviour", "unity", "completion.monoBehaviour"),
+        ("Awake", "unity", "completion.awake"),
+        ("Start", "unity", "completion.start"),
+        ("Update", "unity", "completion.update"),
+        ("FixedUpdate", "unity", "completion.fixedUpdate"),
+        ("LateUpdate", "unity", "completion.lateUpdate"),
+        ("OnEnable", "unity", ""), ("OnDisable", "unity", ""), ("OnDestroy", "unity", ""),
+        ("GameObject", "unity", ""), ("Transform", "unity", ""),
+        ("Rigidbody", "unity", ""), ("Rigidbody2D", "unity", ""),
+        ("Collider", "unity", ""), ("Component", "unity", ""),
+        ("Vector2", "unity", ""), ("Vector3", "unity", ""), ("Quaternion", "unity", ""),
+        ("Mathf", "unity", ""), ("Time", "unity", ""), ("Input", "unity", ""),
+        ("Debug", "unity", ""), ("Camera", "unity", ""), ("Color", "unity", ""),
+        ("Coroutine", "unity", ""), ("WaitForSeconds", "unity", ""),
+        ("Animator", "unity", ""), ("AudioSource", "unity", ""), ("AudioClip", "unity", ""),
+        ("ScriptableObject", "unity", ""), ("SerializeField", "unity", "completion.serializeField"),
 
         // Unity 자주 쓰는 멤버/메서드
-        ("transform", "멤버", "this.transform 캐시 프로퍼티"),
-        ("gameObject", "멤버", ""),
-        ("GetComponent", "메서드", "Awake/Start에서 캐싱 권장"),
-        ("TryGetComponent", "메서드", "할당 없는 컴포넌트 조회"),
-        ("GetComponentInChildren", "메서드", ""),
-        ("AddComponent", "메서드", ""),
-        ("Instantiate", "메서드", "잦은 호출 시 풀링 고려"),
-        ("Destroy", "메서드", "잦은 호출 시 풀링 고려"),
-        ("SetActive", "메서드", "풀링 시 활성/비활성 토글"),
-        ("StartCoroutine", "메서드", ""), ("StopCoroutine", "메서드", ""),
-        ("Enqueue", "메서드", ""), ("Dequeue", "메서드", ""),
-        ("Clear", "메서드", "컬렉션 재사용"),
-        ("Add", "메서드", ""), ("Contains", "메서드", ""),
-        ("deltaTime", "멤버", "Time.deltaTime"),
-        ("fixedDeltaTime", "멤버", ""),
-        ("position", "멤버", ""), ("rotation", "멤버", ""), ("localPosition", "멤버", ""),
-        ("forward", "멤버", ""), ("up", "멤버", ""), ("right", "멤버", ""),
-        ("magnitude", "멤버", "sqrt 포함"),
-        ("sqrMagnitude", "멤버", "거리 비교 시 권장(제곱근 회피)"),
-        ("normalized", "멤버", ""),
-        ("Distance", "메서드", "비교만 할 땐 sqrMagnitude 권장"),
-        ("Log", "메서드", "Debug.Log"), ("LogWarning", "메서드", ""), ("LogError", "메서드", ""),
-        ("GetAxis", "메서드", "Input.GetAxis"),
-        ("GetKey", "메서드", ""), ("GetKeyDown", "메서드", ""),
-        ("SetPositionAndRotation", "메서드", ""),
-        ("Translate", "메서드", ""), ("Rotate", "메서드", ""),
-        ("Invoke", "메서드", "이벤트 호출: HealthChanged?.Invoke(..)"),
-        ("Mathf.Clamp", "메서드", ""), ("Mathf.Lerp", "메서드", ""),
-        ("PlayerPrefs", "Unity", "간단 영속화"),
+        ("transform", "member", "completion.transform"),
+        ("gameObject", "member", ""),
+        ("GetComponent", "method", "completion.getComponent"),
+        ("TryGetComponent", "method", "completion.tryGetComponent"),
+        ("GetComponentInChildren", "method", ""),
+        ("AddComponent", "method", ""),
+        ("Instantiate", "method", "completion.pooling"),
+        ("Destroy", "method", "completion.pooling"),
+        ("SetActive", "method", "completion.setActive"),
+        ("StartCoroutine", "method", ""), ("StopCoroutine", "method", ""),
+        ("Enqueue", "method", ""), ("Dequeue", "method", ""),
+        ("Clear", "method", "completion.clear"),
+        ("Add", "method", ""), ("Contains", "method", ""),
+        ("deltaTime", "member", "Time.deltaTime"),
+        ("fixedDeltaTime", "member", ""),
+        ("position", "member", ""), ("rotation", "member", ""), ("localPosition", "member", ""),
+        ("forward", "member", ""), ("up", "member", ""), ("right", "member", ""),
+        ("magnitude", "member", "completion.magnitude"),
+        ("sqrMagnitude", "member", "completion.sqrMagnitude"),
+        ("normalized", "member", ""),
+        ("Distance", "method", "completion.distance"),
+        ("Log", "method", "Debug.Log"), ("LogWarning", "method", ""), ("LogError", "method", ""),
+        ("GetAxis", "method", "Input.GetAxis"),
+        ("GetKey", "method", ""), ("GetKeyDown", "method", ""),
+        ("SetPositionAndRotation", "method", ""),
+        ("Translate", "method", ""), ("Rotate", "method", ""),
+        ("Invoke", "method", "completion.invoke"),
+        ("Mathf.Clamp", "method", ""), ("Mathf.Lerp", "method", ""),
+        ("PlayerPrefs", "unity", "completion.playerPrefs"),
     };
 
     private static readonly Regex WordPattern = new(@"[A-Za-z_][A-Za-z0-9_]*", RegexOptions.Compiled);
@@ -101,7 +103,10 @@ public static class CompletionCatalog
         var list = new List<CompletionData>(Static.Length + 64);
 
         foreach (var (text, kind, desc) in Static)
-            list.Add(new CompletionData(text, kind, desc, Priority(kind)));
+            list.Add(new CompletionData(text, KindLabel(kind), Describe(desc), Priority(kind)));
+
+        var codeKind = KindLabel("code");
+        var identifier = Loc.T("completion.identifier");
 
         var seen = new HashSet<string>(StaticTexts, StringComparer.Ordinal);
         foreach (var code in codeTexts)
@@ -112,7 +117,7 @@ public static class CompletionCatalog
                 var w = m.Value;
                 if (w.Length < 3) continue;        // 너무 짧은 토큰 제외
                 if (!seen.Add(w)) continue;        // 중복 제외
-                list.Add(new CompletionData(w, "코드", "현재 코드의 식별자", 0.5));
+                list.Add(new CompletionData(w, codeKind, identifier, 0.5));
             }
         }
 
@@ -121,10 +126,15 @@ public static class CompletionCatalog
 
     private static double Priority(string kind) => kind switch
     {
-        "Unity" => 2.0,
-        "메서드" => 1.8,
-        "멤버" => 1.6,
-        "타입" => 1.4,
+        "unity" => 2.0,
+        "method" => 1.8,
+        "member" => 1.6,
+        "type" => 1.4,
         _ => 1.0
     };
+
+    private static string KindLabel(string kind) => Loc.T("completion.kind." + kind);
+
+    private static string Describe(string desc) =>
+        desc.StartsWith("completion.", StringComparison.Ordinal) ? Loc.T(desc) : desc;
 }

@@ -1,3 +1,5 @@
+using RefactorTrainer.Core.Localization;
+
 namespace RefactorTrainer.Core.Models;
 
 /// <summary>룰 하나에 대한 채점 결과.</summary>
@@ -33,10 +35,10 @@ public sealed class EvaluationResult
 
     public static string GradeFor(int score) => score switch
     {
-        >= 90 => "탁월함",
-        >= 75 => "좋음",
-        >= 50 => "보통",
-        >= 25 => "미흡",
-        _ => "개선 필요"
+        >= 90 => Loc.T("grade.excellent"),
+        >= 75 => Loc.T("grade.good"),
+        >= 50 => Loc.T("grade.fair"),
+        >= 25 => Loc.T("grade.poor"),
+        _ => Loc.T("grade.needsWork")
     };
 }

@@ -1,0 +1,5 @@
+{
+  "settings.language": "言語",
+  "settings.language.hint": "画面と、AI が出す問題・解説の言語です。再起動すると切り替わります。",
+  "settings.language.restart": "言語は再起動後に切り替わります。今すぐ再起動しますか？\n\n採点していない作業中のコードは失われます。"
+}

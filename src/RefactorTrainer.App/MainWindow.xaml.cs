@@ -7,6 +7,7 @@ using System.Windows.Media;
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using RefactorTrainer.App.Editor;
 using RefactorTrainer.App.ViewModels;
+using RefactorTrainer.Core.Localization;
 using RefactorTrainer.Core.Services;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
@@ -223,23 +224,38 @@ public partial class MainWindow : FluentWindow
 
     private void OnDeleteSavedClick(object sender, RoutedEventArgs e)
     {
-        var answer = System.Windows.MessageBox.Show(this, $"{_vm.SavedFileAction}할까요? 저장 파일을 지웁니다.", "RefactorTrainer",
+        var answer = System.Windows.MessageBox.Show(this, Loc.T("main.deleteSaved.confirm", _vm.SavedFileAction), "RefactorTrainer",
             System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Question);
         if (answer == System.Windows.MessageBoxResult.OK) _vm.DeleteSavedFile();
     }
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)
     {
+        var languageBefore = _settings.Language;
         var dialog = new SettingsWindow(_settings) { Owner = this };
         if (dialog.ShowDialog() == true)
         {
             _settings.Save();
             ApplyTheme();
             _vm.OnSettingsChanged();
+            if (_settings.Language != languageBefore) AskRestartForLanguage();
         }
         else
         {
             _vm.ReloadPacksCommand.Execute(null); // 취소해도 그사이 만든 예시 팩은 보이게
         }
+    }
+
+    /// <summary>언어는 시작할 때 정해지므로, 바꾸면 다시 시작한다(새 언어로 묻는다).</summary>
+    private void AskRestartForLanguage()
+    {
+        Loc.SetLanguage(_settings.Language);
+        var answer = System.Windows.MessageBox.Show(this, Loc.T("settings.language.restart"), "RefactorTrainer",
+            System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Question);
+        if (answer != System.Windows.MessageBoxResult.OK) return;
+
+        if (Environment.ProcessPath is { } exe)
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false });
+        System.Windows.Application.Current.Shutdown();
     }
 }

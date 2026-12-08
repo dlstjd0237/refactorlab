@@ -1,0 +1,50 @@
+{
+  "mode.Optimization.name": "最適化 (Optimization)",
+  "mode.Readability.name": "可読性 (Readability)",
+  "mode.Architecture.name": "構造 / 設計 (Architecture)",
+  "mode.Safety.name": "安全性 / バグ (Safety)",
+  "mode.DataStructure.name": "データ構造 / メモリ (Data Structure)",
+  "mode.Refactoring2.name": "リファクタリング 第2版 (AI 出題)",
+  "mode.pack.name": "{0} (AI 出題)",
+  "mode.pack.missing.name": "{0} (パックなし)",
+
+  "mode.Optimization.description": "GC アロケーション、キャッシュ、データ構造の選択などで実行時パフォーマンスを高めるリファクタリング。",
+  "mode.Readability.description": "命名、ガード節、メソッド分割などで人が読みやすいコードにするリファクタリング。",
+  "mode.Architecture.description": "責務の分離、結合度の低減、ポリモーフィズムなどで保守性を高める構造のリファクタリング。",
+  "mode.Safety.description": "null チェック、境界条件、浮動小数点の比較などで実行時のバグやクラッシュを防ぐリファクタリング。",
+  "mode.DataStructure.description": "データ構造の選択やボックス化の除去などで計算量とメモリを改善するリファクタリング。",
+  "mode.Refactoring2.description": "Martin Fowler『リファクタリング 第2版』の手法をもとに AI が作った問題。AI が採点・解説します。",
+  "mode.pack.description.default": "出題パック「{0}」をもとに AI が作った問題。",
+  "mode.pack.description.aiGrades": "AI が採点・解説します。",
+  "mode.pack.missing.description": "この問題を作った出題パックが packs フォルダにありません。問題はそのまま解けます。",
+
+  "grade.excellent": "優秀",
+  "grade.good": "良い",
+  "grade.fair": "普通",
+  "grade.poor": "不十分",
+  "grade.needsWork": "要改善",
+
+  "eval.warning.empty": "空のコードが提出されました。",
+  "eval.warning.unchanged": "提出コードが元のコードと同じです。まだリファクタリングが適用されていません。",
+  "eval.summary.noRules": "このチャレンジには自動採点ルールがありません。AI 採点を使ってください。",
+  "eval.summary": "{0} 項目中 {1} 項目合格 · {2}/{3} 点",
+
+  "agent.name.claude": "Claude Code（Claude サブスクリプション）",
+  "agent.name.codex": "Codex（ChatGPT サブスクリプション）",
+  "agent.error.notFound": "{0} CLI が見つかりません。インストールしてログインしてから、もう一度お試しください。",
+  "agent.error.loginRequired": "AI へのログインが必要です。設定で [ログイン画面を開く] を押してください。",
+  "agent.error.usageLimit": "サブスクリプションの使用上限に達しました。上限が解除されてから、もう一度お試しください。",
+
+  "ai.error.missingFields": "AI が作った問題に、タイトル・元のコード・正解のいずれかが空のものがあります。もう一度作り直してください。",
+  "ai.error.noScore": "AI の回答に点数がありません。もう一度お試しください。",
+  "ai.error.notJson": "AI の回答を読み取れませんでした（JSON 形式ではありません）。もう一度お試しください。",
+  "ai.solutionApplied": "修正したコードを模範解答に反映しました。",
+
+  "pack.refactoring2.name": "リファクタリング 第2版",
+  "pack.refactoring2.description": "Martin Fowler『リファクタリング 第2版』カタログ（6〜12章）の 66 の手法。",
+  "pack.error.duplicateId": "{0}: id '{1}' が他のパックと重複しています。",
+  "pack.error.frontMatterUnclosed": "フロントマター（---）が閉じられていません。",
+  "pack.error.noId": "id を作れません。フロントマターに id: を英字で書いてください。",
+  "pack.error.reservedId": "id '{0}' は組み込みパックが使用しています。",
+  "pack.error.noItems": "出題する項目がありません。'## 項目名' の見出しを 1 つ以上書いてください。"
+}

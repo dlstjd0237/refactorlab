@@ -997,7 +997,21 @@ public static class BuiltInChallenges
         }
         """;
 
-    public static IReadOnlyList<Challenge> All { get; } = BuildAll();
+    /// <summary>원문(한국어) 내장 문제.</summary>
+    public static IReadOnlyList<Challenge> Source { get; } = BuildAll();
+
+    private static (string Language, IReadOnlyList<Challenge> List)? _localized;
+
+    /// <summary>지금 UI 언어로 옮긴 내장 문제(번역이 없는 칸은 원문).</summary>
+    public static IReadOnlyList<Challenge> All
+    {
+        get
+        {
+            if (_localized is not { } cached || cached.Language != Localization.Loc.Current)
+                _localized = cached = (Localization.Loc.Current, Source.Select(Localization.Loc.LocalizeBuiltIn).ToList());
+            return cached.List;
+        }
+    }
 
     private static List<Challenge> BuildAll() => new()
     {

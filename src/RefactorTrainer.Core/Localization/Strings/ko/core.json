@@ -1,0 +1,50 @@
+{
+  "mode.Optimization.name": "최적화 (Optimization)",
+  "mode.Readability.name": "가독성 (Readability)",
+  "mode.Architecture.name": "구조 / 설계 (Architecture)",
+  "mode.Safety.name": "안전성 / 버그 (Safety)",
+  "mode.DataStructure.name": "자료구조 / 메모리 (Data Structure)",
+  "mode.Refactoring2.name": "리팩터링 2판 (AI 출제)",
+  "mode.pack.name": "{0} (AI 출제)",
+  "mode.pack.missing.name": "{0} (팩 없음)",
+
+  "mode.Optimization.description": "GC 할당, 캐싱, 자료구조 선택 등 런타임 성능을 끌어올리는 리팩토링.",
+  "mode.Readability.description": "네이밍, 가드 클로즈, 메서드 분해 등 사람이 읽기 좋은 코드로 만드는 리팩토링.",
+  "mode.Architecture.description": "책임 분리, 결합도 낮추기, 다형성 등 유지보수성을 높이는 구조 리팩토링.",
+  "mode.Safety.description": "null 검사, 경계 조건, 부동소수점 비교 등 런타임 버그·크래시를 예방하는 리팩토링.",
+  "mode.DataStructure.description": "자료구조 선택과 박싱 제거 등으로 시간복잡도와 메모리를 개선하는 리팩토링.",
+  "mode.Refactoring2.description": "마틴 파울러 「리팩터링 2판」 기법으로 AI 가 만든 문제. AI 가 채점·해설합니다.",
+  "mode.pack.description.default": "출제 팩 「{0}」으로 AI 가 만든 문제.",
+  "mode.pack.description.aiGrades": "AI 가 채점·해설합니다.",
+  "mode.pack.missing.description": "이 문제를 만든 출제 팩이 packs 폴더에 없습니다. 문제는 그대로 풀 수 있습니다.",
+
+  "grade.excellent": "탁월함",
+  "grade.good": "좋음",
+  "grade.fair": "보통",
+  "grade.poor": "미흡",
+  "grade.needsWork": "개선 필요",
+
+  "eval.warning.empty": "빈 코드가 제출되었습니다.",
+  "eval.warning.unchanged": "제출 코드가 원본과 동일합니다. 아직 리팩토링이 적용되지 않았습니다.",
+  "eval.summary.noRules": "이 챌린지에는 자동 채점 룰이 없습니다. Claude 평가를 사용하세요.",
+  "eval.summary": "{0}개 항목 중 {1}개 통과 · {2}/{3}점",
+
+  "agent.name.claude": "Claude Code (Claude 구독)",
+  "agent.name.codex": "Codex (ChatGPT 구독)",
+  "agent.error.notFound": "{0} CLI 를 찾지 못했습니다. 설치하고 로그인한 뒤 다시 시도하세요.",
+  "agent.error.loginRequired": "AI 로그인이 필요합니다. 설정에서 [로그인 창 열기]를 누르세요.",
+  "agent.error.usageLimit": "구독 사용 한도에 도달했습니다. 한도가 풀린 뒤 다시 시도하세요.",
+
+  "ai.error.missingFields": "AI 가 만든 문제에 제목·원본 코드·정답 중 빈 것이 있습니다. 다시 만들어 보세요.",
+  "ai.error.noScore": "AI 답에 점수가 없습니다. 다시 시도하세요.",
+  "ai.error.notJson": "AI 답을 읽지 못했습니다(JSON 형식 아님). 다시 시도하세요.",
+  "ai.solutionApplied": "고친 코드를 모범답안에 반영했습니다.",
+
+  "pack.refactoring2.name": "리팩터링 2판",
+  "pack.refactoring2.description": "마틴 파울러 「리팩터링 2판」 카탈로그(6~12장) 66개 기법.",
+  "pack.error.duplicateId": "{0}: id '{1}' 가 다른 팩과 겹칩니다.",
+  "pack.error.frontMatterUnclosed": "머리말(---)이 닫히지 않았습니다.",
+  "pack.error.noId": "id 를 만들 수 없습니다. 머리말에 id: 를 영문으로 적어 주세요.",
+  "pack.error.reservedId": "id '{0}' 는 내장 팩이 씁니다.",
+  "pack.error.noItems": "문제를 낼 항목이 없습니다. '## 항목 이름' 제목을 하나 이상 적어 주세요."
+}
