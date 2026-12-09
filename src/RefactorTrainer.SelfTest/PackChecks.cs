@@ -59,6 +59,11 @@ internal static class PackChecks
               && grouped.Techniques[0].Chapter == "이름" && grouped.Techniques[2].Chapter == "함수"
               && grouped.Techniques[0].Details.Contains("## 코드 안 주석"), "팩: ### 항목·## 묶음, 코드 블록 무시, id 정리");
 
+        var notes = TrainingPacks.Parse("## 이름\n이름 묶음 설명\n### 작게 만들기\n## 함수\n### 작게 만들기\n함수 설명", "x");
+        Check(notes.Guidelines == "" && notes.Techniques[0].Details.Contains("이름 묶음 설명") && !notes.Techniques[1].Details.Contains("이름 묶음 설명")
+              && notes.Techniques[0].DisplayName != notes.Techniques[1].DisplayName, "팩: 묶음 설명은 그 묶음에만, 같은 항목 이름은 묶음으로 구분");
+        Check(TrainingPacks.Parse("---\n---\n## a", "빈 머리말").Name == "빈 머리말", "팩: 빈 머리말(---\\n---)도 읽음");
+
         var noHeader = TrainingPacks.Parse("## 항목 하나\n설명", "내 팩");
         Check(noHeader.Name == "내 팩" && noHeader.Id == "내-팩" && noHeader.Techniques.Count == 1, "팩: 머리말이 없으면 폴더 이름을 씀");
         Check(ThrowsFormat(() => TrainingPacks.Parse("---\nname: 빈 팩\n---\n지침만 있음", "x")), "팩: 항목이 없으면 FormatException");

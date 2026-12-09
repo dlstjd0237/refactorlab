@@ -238,7 +238,7 @@ public partial class MainWindow : FluentWindow
             _settings.Save();
             ApplyTheme();
             _vm.OnSettingsChanged();
-            if (_settings.Language != languageBefore) AskRestartForLanguage();
+            if (_settings.Language != languageBefore) AskRestartForLanguage(languageBefore);
         }
         else
         {
@@ -247,15 +247,24 @@ public partial class MainWindow : FluentWindow
     }
 
     /// <summary>언어는 시작할 때 정해지므로, 바꾸면 다시 시작한다(새 언어로 묻는다).</summary>
-    private void AskRestartForLanguage()
+    private void AskRestartForLanguage(string languageBefore)
     {
         Loc.SetLanguage(_settings.Language);
         var answer = System.Windows.MessageBox.Show(this, Loc.T("settings.language.restart"), "RefactorTrainer",
             System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Question);
-        if (answer != System.Windows.MessageBoxResult.OK) return;
+        if (answer != System.Windows.MessageBoxResult.OK)
+        {
+            Loc.SetLanguage(languageBefore); // 이번 실행은 원래 언어 그대로(새 언어는 다음 실행부터)
+            return;
+        }
 
         if (Environment.ProcessPath is { } exe)
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false });
+        {
+            var start = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false };
+            if (System.IO.Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+                start.ArgumentList.Add(System.Reflection.Assembly.GetEntryAssembly()!.Location); // dotnet App.dll 로 띄운 경우
+            System.Diagnostics.Process.Start(start);
+        }
         System.Windows.Application.Current.Shutdown();
     }
 }

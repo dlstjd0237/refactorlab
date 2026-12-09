@@ -70,7 +70,7 @@ public static class TrainingPacks
                     else
                         packs.Add(pack);
                 }
-                catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
+                catch (Exception ex) // 팩 하나가 이상해도 앱은 떠야 한다(시작 중에 읽음)
                 {
                     errors?.Add($"{folderName}: {ex.Message}");
                 }
@@ -91,7 +91,7 @@ public static class TrainingPacks
         {
             int end = text.IndexOf("\n---", 3, StringComparison.Ordinal);
             if (end < 0) throw new FormatException(Loc.T("pack.error.frontMatterUnclosed"));
-            foreach (var line in text[4..end].Split('\n'))
+            foreach (var line in text[4..Math.Max(end, 4)].Split('\n')) // "---\n---" 면 end == 3
             {
                 int colon = line.IndexOf(':');
                 if (colon > 0)
@@ -113,6 +113,7 @@ public static class TrainingPacks
         var guidelines = new StringBuilder();
         var items = new List<(string Group, string Name, StringBuilder Details)>();
         StringBuilder? current = null;
+        StringBuilder? groupNotes = null; // ## 묶음 제목 아래 글은 그 묶음 항목들에만 붙인다
         string group = name;
         bool inFence = false;
 
@@ -123,12 +124,12 @@ public static class TrainingPacks
             if (!inFence && grouped && IsHeading(line, 2))
             {
                 group = line[2..].Trim();
-                current = null;
+                current = groupNotes = new StringBuilder();
                 continue;
             }
             if (!inFence && IsHeading(line, grouped ? 3 : 2))
             {
-                current = new StringBuilder();
+                current = new StringBuilder(groupNotes?.ToString());
                 items.Add((group, line[(grouped ? 3 : 2)..].Trim(), current));
                 continue;
             }
@@ -138,8 +139,11 @@ public static class TrainingPacks
         if (items.Count == 0)
             throw new FormatException(Loc.T("pack.error.noItems"));
 
+        // 항목은 이름으로 찾으므로, 다른 묶음에 같은 이름이 있으면 묶음 이름을 붙여 구분한다.
+        var duplicateNames = items.GroupBy(i => i.Name).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         var techniques = items
-            .Select(i => new RefactoringTechnique(i.Group, i.Name, "", i.Details.ToString().Trim()))
+            .Select(i => new RefactoringTechnique(i.Group, duplicateNames.Contains(i.Name) ? $"{i.Name} ({i.Group})" : i.Name,
+                "", i.Details.ToString().Trim()))
             .ToList();
         return new TrainingPack(id, name, description, guidelines.ToString().Trim(), techniques, sourcePath);
     }

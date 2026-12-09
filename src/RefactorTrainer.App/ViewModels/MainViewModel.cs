@@ -200,6 +200,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private void ReloadPacks()
     {
+        if (IsBusy) return; // AI 작업 중에 목록을 바꾸지 않는다(설정 창을 닫을 때도 여기로 옴)
         var errors = LoadPacks();
         ReloadRepository(SelectedMode?.Id, SelectedChallenge?.Id);
         StatusMessage = errors.Count == 0

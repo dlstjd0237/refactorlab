@@ -49,7 +49,10 @@ public sealed class AppSettings
                 {
                     if (!AiAgent.Names.ContainsKey(loaded.Agent))
                         loaded.Agent = AiAgent.Claude;
-                    loaded.Language = Localization.Loc.Normalize(loaded.Language);
+                    // 언어 칸이 없는 설정 = 한국어만 있던 버전에서 쓰던 사용자 → 한국어 유지
+                    loaded.Language = json.Contains("\"Language\"")
+                        ? Localization.Loc.Normalize(loaded.Language)
+                        : Localization.Loc.Korean;
                     return loaded;
                 }
             }

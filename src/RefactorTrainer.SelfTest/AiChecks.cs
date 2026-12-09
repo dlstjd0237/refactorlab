@@ -113,6 +113,9 @@ internal static class AiChecks
             Check(loaded.Count == 1 && loaded[0].ReferenceSolution == "// 고친 모범답안" && loaded[0].Rules.Count == builtIn.Rules.Count,
                 "저장: 같은 Id 는 내장 문제를 대신함(규칙 유지)");
             Check(repo.Challenges[0].Id == builtIn.Id, "저장: 대신한 문제도 목록 순서는 그대로");
+            var original = builtIn.ReferenceSolution;
+            ChallengeRepository.LoadWithUserChallenges(null).Challenges[0].ReferenceSolution = "// 화면에서 고침";
+            Check(BuiltInChallenges.All[0].ReferenceSolution == original, "저장: 불러온 문제를 고쳐도 내장 원본은 그대로(되돌리기 가능)");
             Check(repo.Modes.Contains(ModeInfo.Refactoring2) &&
                   ChallengeRepository.LoadBuiltIn().Modes.Contains(ModeInfo.Refactoring2), "모드: AI 출제 모드는 비어 있어도 보임");
         }

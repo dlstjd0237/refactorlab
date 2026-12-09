@@ -28,12 +28,15 @@ public sealed class ChallengeRepository
 
     /// <summary>
     /// 내장 챌린지 + 지정 폴더의 *.json 사용자 챌린지를 합쳐 로드.
-    /// 같은 Id 의 사용자 챌린지는 내장 챌린지를 대신한다(모범답안을 고쳐 저장한 경우).
+    /// 같은 Id 의 내장 문제 저장본에서는 고친 모범답안만 가져오고(설명·규칙은 지금 언어의 내장 문제),
+    /// 같은 Id 의 사용자 챌린지끼리는 나중 것이 앞의 것을 대신한다.
     /// 폴더가 없거나 파일이 깨졌으면 조용히 건너뛴다.
     /// </summary>
     public static ChallengeRepository LoadWithUserChallenges(string? userFolder)
     {
-        var all = new List<Challenge>(BuiltInChallenges.All);
+        // 복사본으로: 모범답안을 고쳐도 공유하는 내장 문제는 그대로 남아야 '되돌리기'가 된다.
+        var all = BuiltInChallenges.All.Select(Copy).ToList();
+        int builtInCount = all.Count;
 
         if (!string.IsNullOrWhiteSpace(userFolder) && Directory.Exists(userFolder))
         {
@@ -44,8 +47,9 @@ public sealed class ChallengeRepository
                     foreach (var c in LoadFile(file))
                     {
                         int index = string.IsNullOrEmpty(c.Id) ? -1 : all.FindIndex(existing => existing.Id == c.Id);
-                        if (index >= 0) all[index] = WithSolution(all[index], c.ReferenceSolution); // 목록 순서는 그대로
-                        else all.Add(c);
+                        if (index < 0) all.Add(c);
+                        else if (index >= builtInCount) all[index] = c; // 목록 순서는 그대로
+                        else if (!string.IsNullOrWhiteSpace(c.ReferenceSolution)) all[index].ReferenceSolution = c.ReferenceSolution;
                     }
                 }
                 catch
@@ -58,17 +62,7 @@ public sealed class ChallengeRepository
         return new ChallengeRepository(all);
     }
 
-    /// <summary>
-    /// 내장 문제의 저장본에서는 고친 모범답안만 가져온다. 설명·규칙은 지금 언어의 내장 문제를 쓴다
-    /// (다른 언어로 있을 때 저장한 파일이어도 화면 언어가 섞이지 않게).
-    /// </summary>
-    private static Challenge WithSolution(Challenge builtIn, string solution)
-    {
-        if (string.IsNullOrWhiteSpace(solution)) return builtIn;
-        var copy = LoadJson(JsonSerializer.Serialize(builtIn, JsonOptions))[0];
-        copy.ReferenceSolution = solution;
-        return copy;
-    }
+    private static Challenge Copy(Challenge challenge) => LoadJson(JsonSerializer.Serialize(challenge, JsonOptions))[0];
 
     /// <summary>챌린지를 폴더의 {Id}.json 으로 저장한다(있으면 덮어씀).</summary>
     public static void Save(Challenge challenge, string folder)
