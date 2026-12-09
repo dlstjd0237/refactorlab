@@ -83,6 +83,7 @@ AI 针对此条目出题时参考的说明。
 ```
 
 - Front matter：`name` 显示在列表中，`description` 是模式说明（可选），`id` 用于题目 id 和文件名（可选；默认为文件夹名）。
+- `language` 是题目代码的语言（`csharp`、`cpp`、`python`、`java`、`javascript`、`lua` 等；可选，默认 C#），`context` 是代码所在的领域（例如 `axmol 移动游戏客户端`；可选，C# 默认为 Unity 游戏客户端）。出题、评分和参考答案对话都会使用该语言，编辑器为 C#、C++、Java、JavaScript/TypeScript 和 Python 提供语法高亮（其他语言不着色）。
 - 每个 `##` 标题是一个出题条目。如需分组，用 `##` 写分组名，用 `###` 写条目。
 - 指引和条目说明会在 AI 出题、评分和讨论参考答案时一并发送。
 - 在设置（⚙）→ **训练包文件夹**中可以打开该文件夹，或点击**创建示例训练包**，按所选语言生成类似 [`docs/sample-pack/solid/PACK.md`](docs/sample-pack/solid/PACK.md) 的示例。

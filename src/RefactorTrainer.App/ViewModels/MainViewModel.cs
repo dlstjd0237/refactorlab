@@ -141,6 +141,7 @@ public sealed class MainViewModel : ViewModelBase
             : c.Description.Replace("\n", "  \n"); // 마크다운에서도 줄바꿈 유지
         ThemeText = c?.Theme ?? "";
         DifficultyText = c?.Difficulty ?? "";
+        CodeLanguageText = c is null ? "" : CodeLanguages.Name(c.CodeLanguage);
         OnPropertyChanged(nameof(SolutionText));
         OnPropertyChanged(nameof(SavedFileAction));
         if (c is not null && c.Id == _loadedId) return; // 같은 문제를 다시 읽음: 풀던 코드·결과 유지
@@ -229,6 +230,9 @@ public sealed class MainViewModel : ViewModelBase
 
     private string _difficultyText = "";
     public string DifficultyText { get => _difficultyText; private set => SetField(ref _difficultyText, value); }
+
+    private string _codeLanguageText = "";
+    public string CodeLanguageText { get => _codeLanguageText; private set => SetField(ref _codeLanguageText, value); }
 
     // ── 룰 기반 결과 ─────────────────────────────────────────────
 

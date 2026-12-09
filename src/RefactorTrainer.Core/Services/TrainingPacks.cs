@@ -20,6 +20,15 @@ public sealed record TrainingPack(string Id, string Name, string Description, st
 
     /// <summary>만든 문제 Id 의 앞부분(기존 리팩터링 2판 문제와 맞춰 r2).</summary>
     public string IdPrefix => IsBuiltIn ? "r2" : Id;
+
+    /// <summary>문제 코드 언어 id(<see cref="CodeLanguages"/>).</summary>
+    public string CodeLanguage { get; init; } = CodeLanguages.CSharp;
+
+    /// <summary>문제 코드가 나올 분야. AI 에게 "어떤 코드를 다루는 개발자인지"로 준다.</summary>
+    public string Context { get; init; } = DefaultContext(CodeLanguages.CSharp);
+
+    public static string DefaultContext(string codeLanguage) =>
+        codeLanguage == CodeLanguages.CSharp ? "Unity 게임 클라이언트(MonoBehaviour·게임 로직 등)" : "게임 클라이언트";
 }
 
 /// <summary>
@@ -29,6 +38,8 @@ public sealed record TrainingPack(string Id, string Name, string Description, st
 /// name: 팩 이름
 /// description: 한 줄 설명
 /// id: 영문-id (선택, 없으면 폴더 이름)
+/// language: cpp (선택, 없으면 C#)
+/// context: axmol 모바일 게임 클라이언트 (선택, 코드가 나올 분야)
 /// ---
 /// 첫 제목 전까지의 글 = AI 에게 주는 공통 지침
 /// ## 항목 이름      ← 문제를 낼 항목. 아래 글은 그 항목 설명
@@ -145,7 +156,12 @@ public static class TrainingPacks
             .Select(i => new RefactoringTechnique(i.Group, duplicateNames.Contains(i.Name) ? $"{i.Name} ({i.Group})" : i.Name,
                 "", i.Details.ToString().Trim()))
             .ToList();
-        return new TrainingPack(id, name, description, guidelines.ToString().Trim(), techniques, sourcePath);
+        var codeLanguage = CodeLanguages.Normalize(meta.GetValueOrDefault("language"));
+        return new TrainingPack(id, name, description, guidelines.ToString().Trim(), techniques, sourcePath)
+        {
+            CodeLanguage = codeLanguage,
+            Context = meta.GetValueOrDefault("context") is { Length: > 0 } context ? context : TrainingPack.DefaultContext(codeLanguage),
+        };
     }
 
     /// <summary>packs 폴더에 지금 언어의 예시 팩을 만든다(이미 있으면 그대로 두고 경로만 돌려줌).</summary>

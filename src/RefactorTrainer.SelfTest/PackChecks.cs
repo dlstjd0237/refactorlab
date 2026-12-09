@@ -113,6 +113,39 @@ internal static class PackChecks
             await new AiTrainer(reviser, null).ReviseSolutionAsync(challenge, [new ChatMessage(ChatRole.User, "이상해요")]);
             Check(reviser.LastInstructions.Contains("작은 클래스와 인터페이스만 잔뜩"), "팩 모범답안 대화: 팩 지침 사용");
 
+            // 언어·분야는 팩이 정한다: C++ 팩이면 지시문·코드 블록·모범답안 수정 모두 C++.
+            var cppPack = TrainingPacks.Parse("---\nname: 클린 코드 C++\nlanguage: C++\ncontext: axmol 모바일 게임 클라이언트\n---\n## 함수 작게", "cpp");
+            Check(cppPack.CodeLanguage == "cpp" && cppPack.Context == "axmol 모바일 게임 클라이언트" && sample.CodeLanguage == CodeLanguages.CSharp,
+                "팩 언어: language: C++ → cpp, 없으면 C#");
+            var cppChat = new FakeChat("""{"title": "t", "beforeCode": "int f();", "referenceSolution": "int g();"}""");
+            var cppChallenge = await new AiTrainer(cppChat, null).GenerateAsync(cppPack, cppPack.Techniques[0], "Easy", []);
+            Check(cppChallenge.CodeLanguage == "cpp" && cppChat.LastPrompt.Contains("코드: C++ (axmol") && !cppChat.LastInstructions.Contains("Unity")
+                  && cppChat.LastInstructions.Contains("C++ 언어로 axmol"), "팩 언어: 출제 지시문이 C++·axmol 기준, Unity 언급 없음");
+            var cppGrader = new FakeChat("""{"score": 70}""");
+            await new AiTrainer(cppGrader, null).GradeAsync(cppChallenge, "int h();");
+            Check(cppGrader.LastPrompt.Replace("\r", "").Contains("```cpp\nint h();") && !cppGrader.LastPrompt.Contains("```csharp"),
+                "팩 언어: 채점 코드 블록도 cpp");
+            var cppRevision = await new AiTrainer(new FakeChat("고쳤습니다.\n```cpp solution\nint k();\n```"), null)
+                .ReviseSolutionAsync(cppChallenge, [new ChatMessage(ChatRole.User, "고쳐 주세요")]);
+            Check(cppRevision.RevisedCode == "int k();\n", "팩 언어: ```cpp solution 블록도 모범답안 수정으로 받음");
+
+            // 목록에 없는 여러 단어 언어도 코드 블록 표시는 한 단어라 모범답안 수정을 받음.
+            var unrealPack = TrainingPacks.Parse("---\nlanguage: Unreal  C++\n---\n## a", "unreal");
+            var unrealRevision = await new AiTrainer(new FakeChat("```unreal-c++ solution\nint u();\n```"), null)
+                .ReviseSolutionAsync(new Challenge { Mode = unrealPack.Mode, CodeLanguage = unrealPack.CodeLanguage }, []);
+            Check(unrealPack.CodeLanguage == "unreal-c++" && unrealRevision.RevisedCode == "int u();\n", "팩 언어: 'Unreal  C++' → unreal-c++, solution 블록 받음");
+
+            // 직접 쓴 문제 JSON 의 "C++"·null 도 정리해서 씀(C++ 팩이 폴더에 있을 때 팩 분야 유지).
+            Directory.CreateDirectory(Path.Combine(folder, "cpp"));
+            File.WriteAllText(Path.Combine(folder, "cpp", TrainingPacks.FileName), "---\nname: 클린 코드 C++\nlanguage: C++\ncontext: axmol 모바일 게임 클라이언트\n---\n## 함수 작게");
+            TrainingPacks.Load(folder);
+            var handWritten = new FakeChat("""{"score": 70}""");
+            await new AiTrainer(handWritten, null).GradeAsync(new Challenge { Mode = cppChallenge.Mode, Theme = cppChallenge.Theme, CodeLanguage = "C++" }, "x");
+            Check(handWritten.LastPrompt.Contains("```cpp") && handWritten.LastInstructions.Contains("C++ 언어로 axmol"), "문제 언어 'C++' → cpp, 팩 분야 유지");
+            var nullLanguage = new FakeChat("""{"score": 70}""");
+            await new AiTrainer(nullLanguage, null).GradeAsync(new Challenge { CodeLanguage = null! }, "x");
+            Check(nullLanguage.LastPrompt.Contains("```csharp"), "문제 언어 null → C#");
+
             // 내장 리팩터링 2판은 예전과 같은 기준.
             var r2 = new FakeChat("""{"score": 50, "summary": "보통"}""");
             await new AiTrainer(r2, null).GradeAsync(new Challenge { Mode = ModeInfo.Refactoring2, Theme = "함수 추출하기 (Extract Function)" }, "x");

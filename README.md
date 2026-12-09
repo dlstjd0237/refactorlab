@@ -83,6 +83,7 @@ Notes the AI uses when writing a problem for this item.
 ```
 
 - Front matter: `name` is shown in the list, `description` is the mode description (optional), `id` is used in problem ids and file names (optional; defaults to the folder name).
+- `language` is the language of the problem code (`csharp`, `cpp`, `python`, `java`, `javascript`, `lua`, … ; optional, defaults to C#), and `context` is where that code comes from, for example `axmol mobile game client` (optional; defaults to a Unity game client for C#). The AI writes, grades and revises in that language, and the editor highlights C#, C++, Java, JavaScript/TypeScript and Python; other languages are shown without colors.
 - Each `##` heading is one item to write problems for. To group items, use `##` for group names and `###` for items.
 - The guidance and item notes are sent to the AI when it writes problems, grades them and discusses the model answer.
 - In Settings (⚙) → **Training pack folder**, open the folder, or press **Create sample pack** to create an example like [`docs/sample-pack/solid/PACK.md`](docs/sample-pack/solid/PACK.md), written in the language you have selected.

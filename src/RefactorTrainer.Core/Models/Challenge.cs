@@ -21,6 +21,9 @@ public sealed class Challenge
     /// <summary>상황·문제·리팩토링 목표를 설명하는 본문(마크다운/평문).</summary>
     public string Description { get; set; } = "";
 
+    /// <summary>코드 언어 id(<see cref="Services.CodeLanguages"/>). 예전 문제·내장 문제는 C#.</summary>
+    public string CodeLanguage { get; set; } = Services.CodeLanguages.CSharp;
+
     /// <summary>유저가 리팩토링할 원본 코드.</summary>
     public string BeforeCode { get; set; } = "";
 

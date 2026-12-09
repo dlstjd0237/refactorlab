@@ -326,6 +326,10 @@
                                 <TextBlock Text="{Binding Difficulty}" FontSize="11.5" FontWeight="SemiBold" />
                             </Border>
                             <Border Style="{StaticResource Chip}">
+                                <TextBlock Text="{Binding CodeLanguageText}" FontSize="11.5"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </Border>
+                            <Border Style="{StaticResource Chip}">
                                 <TextBlock Text="{Binding ThemeText}" FontSize="11.5"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             </Border>

@@ -34,8 +34,7 @@ public partial class MainWindow : FluentWindow
         SolutionView.Text = _vm.SolutionText;
         Editor.Text = _vm.SubmissionCode;
 
-        ApplicationThemeManager.Changed += (theme, _) =>
-            CodeTheme.Apply(theme == ApplicationTheme.Dark, OriginalView, Editor, SolutionView);
+        ApplicationThemeManager.Changed += (_, _) => ApplyCodeTheme();
         Loaded += (_, _) => ApplyTheme();
 
         _vm.ResultsShown += () => ResultScroll.ScrollToHome();
@@ -83,6 +82,9 @@ public partial class MainWindow : FluentWindow
             case nameof(MainViewModel.SolutionText):
                 SolutionView.Text = _vm.SolutionText;
                 break;
+            case nameof(MainViewModel.SelectedChallenge):
+                ApplyCodeTheme();
+                break;
         }
     }
 
@@ -129,7 +131,8 @@ public partial class MainWindow : FluentWindow
         string prefix = doc.GetText(wordStart, caret - wordStart);
         if (!explicitTrigger && prefix.Length == 0) return;
 
-        var candidates = CompletionCatalog.Build(Editor.Text, OriginalView.Text);
+        var candidates = CompletionCatalog.Build(CodeLanguages.Normalize(_vm.SelectedChallenge?.CodeLanguage) == CodeLanguages.CSharp,
+            Editor.Text, OriginalView.Text);
 
         var matches = candidates
             .Where(c => prefix.Length == 0 ||
@@ -173,8 +176,13 @@ public partial class MainWindow : FluentWindow
                 _watchingSystemTheme = true;
                 break;
         }
-        CodeTheme.Apply(ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark, OriginalView, Editor, SolutionView);
+        ApplyCodeTheme();
     }
+
+    /// <summary>테마와 지금 문제의 코드 언어에 맞춰 편집기 색을 칠한다.</summary>
+    private void ApplyCodeTheme() =>
+        CodeTheme.Apply(ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark, _vm.SelectedChallenge?.CodeLanguage,
+            OriginalView, Editor, SolutionView);
 
     private static readonly DependencyPropertyDescriptor MarkdownDocument =
         DependencyPropertyDescriptor.FromProperty(FlowDocumentScrollViewer.DocumentProperty, typeof(FlowDocumentScrollViewer));

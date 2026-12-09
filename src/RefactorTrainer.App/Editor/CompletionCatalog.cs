@@ -96,19 +96,20 @@ public static class CompletionCatalog
         new(Static.Select(s => s.text), StringComparer.Ordinal);
 
     /// <summary>
-    /// 정적 후보 + 주어진 코드 텍스트들에서 추출한 식별자.
+    /// 정적 후보(C# 문제일 때만) + 주어진 코드 텍스트들에서 추출한 식별자.
     /// </summary>
-    public static List<CompletionData> Build(params string[] codeTexts)
+    public static List<CompletionData> Build(bool csharp, params string[] codeTexts)
     {
         var list = new List<CompletionData>(Static.Length + 64);
 
-        foreach (var (text, kind, desc) in Static)
-            list.Add(new CompletionData(text, KindLabel(kind), Describe(desc), Priority(kind)));
+        if (csharp)
+            foreach (var (text, kind, desc) in Static)
+                list.Add(new CompletionData(text, KindLabel(kind), Describe(desc), Priority(kind)));
 
         var codeKind = KindLabel("code");
         var identifier = Loc.T("completion.identifier");
 
-        var seen = new HashSet<string>(StaticTexts, StringComparer.Ordinal);
+        var seen = new HashSet<string>(csharp ? StaticTexts : [], StringComparer.Ordinal);
         foreach (var code in codeTexts)
         {
             if (string.IsNullOrEmpty(code)) continue;

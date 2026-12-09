@@ -83,6 +83,7 @@ id: solid
 ```
 
 - 머리말: `name` 은 목록에 보일 이름, `description` 은 모드 설명(선택), `id` 는 문제 Id·파일 이름에 쓰입니다(선택, 없으면 폴더 이름).
+- `language` 는 문제 코드 언어(`csharp`, `cpp`, `python`, `java`, `javascript`, `lua` 등, 선택·없으면 C#), `context` 는 코드가 나올 분야(예: `axmol 모바일 게임 클라이언트`, 선택·C# 은 없으면 Unity 게임 클라이언트)입니다. 출제·채점·모범답안 대화가 그 언어로 진행되고, 에디터는 C#·C++·Java·JavaScript/TypeScript·Python 을 색으로 구분합니다(그 밖의 언어는 색 없이).
 - `##` 제목 하나가 문제를 낼 항목 하나입니다. 항목을 묶고 싶으면 `##` 를 묶음 이름으로, `###` 를 항목으로 씁니다.
 - 지침과 항목 설명은 출제·채점·모범답안 대화에 모두 들어갑니다.
 - 설정(⚙) → **출제 팩 폴더**에서 폴더를 열거나 **예시 팩 만들기**로 [`docs/sample-pack/solid/PACK.md`](docs/sample-pack/solid/PACK.md)와 같은 예시를 고른 언어로 만들 수 있습니다.
