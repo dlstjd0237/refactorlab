@@ -1,25 +1,26 @@
-# RefactorTrainer — a refactoring trainer for Unity/axmol developers
+# RefactorTrainer
 
 **English** | [한국어](README.ko.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-A desktop practice app that helps game client developers (Unity C# / axmol C++) build skill in **optimization** and **code readability and structure**.
+**A Windows practice app: refactor game client code yourself, then get AI grading, feedback and a model answer.**
+Unity C# by default; training packs let you practice in other languages too, such as axmol C++ or Python.
 
-> The app is available in **English, 한국어, 简体中文 and 日本語** (Settings ⚙ → Language, English by default). The AI writes problems, grading and feedback in the language you choose.
+![Solving a problem and getting AI grading](docs/images/main-en.png)
 
-How it works:
+## Features
 
-1. Pick a problem: a built-in one (optimization / readability / architecture / safety / data structures), or **a new one the AI writes from *Refactoring, 2nd Edition* or from a training pack you add**
-2. Read the original code and **refactor it yourself** in the editor on the right
-3. Get **AI grading and feedback**: score, then explanation, then the model answer
-4. If the model answer looks wrong, **talk it through with the AI** and fix it (the fixed answer is saved right away)
-
-The AI runs through the **Claude Code** (Claude subscription) or **Codex** (ChatGPT subscription) CLI you are already signed in to on your PC. No API key is needed.
-
----
+- **The AI writes problems** from the 66 techniques of *Refactoring, 2nd Edition* or from training packs you add: original code, description, rubric and its own answer.
+- **The AI grades and explains**: a score (0–100), what you did well, what is missing, and the motivation and steps of the technique. A submission that changes behavior scores no more than 40.
+- **Fix the model answer by talking to the AI**: if your point is right, the fixed answer is saved right away.
+- **No API key**: it uses the Claude Code (Claude subscription) or Codex (ChatGPT subscription) CLI you are already signed in to.
+- **22 built-in problems** on optimization, readability, architecture, safety and data structures, with an instant rule-based check that needs no AI.
+- **4 languages**: English (default), 한국어, 简体中文, 日本語. The AI answers in the language you pick.
 
 ## Quick start
 
-Requirements: Windows, .NET 8 SDK. For the AI features, install and sign in to [Claude Code](https://docs.claude.com/en/docs/claude-code) or the [Codex CLI](https://github.com/openai/codex).
+Requirements
+- Windows, [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- For the AI features, install and sign in to [Claude Code](https://docs.claude.com/en/docs/claude-code) or the [Codex CLI](https://github.com/openai/codex)
 
 ```powershell
 git clone https://github.com/dlstjd0237/refactorlab.git
@@ -27,7 +28,8 @@ cd refactorlab
 dotnet run --project src/RefactorTrainer.App -c Release
 ```
 
-Build a single self-contained exe (runs without .NET installed):
+<details>
+<summary>Build a single exe that runs without .NET installed</summary>
 
 ```powershell
 dotnet publish src/RefactorTrainer.App -c Release -r win-x64 --self-contained true `
@@ -35,99 +37,102 @@ dotnet publish src/RefactorTrainer.App -c Release -r win-x64 --self-contained tr
   -o publish/standalone
 ```
 
----
+</details>
 
-## Usage
+## How to use
 
-### Layout
+1. **Pick a problem**: choose a built-in one from the list on the left, or under **AI problems** at the bottom left pick a pack, technique and difficulty and press **Generate** (1–3 minutes).
+2. **Refactor**: edit the original code in the editor in the middle right. **Ctrl+Space** for completion.
+3. **AI grading · Review**: the right panel shows the score → review → rubric → model solution in order.
+4. **Discuss the model solution**: if it looks wrong, type your point in the box below it. If the AI agrees, it fixes and saves it; if not, it explains why.
 
-| Area | Contents |
+| Review · model solution · discussion | Settings ⚙ |
 |---|---|
-| Left | Mode, difficulty filter, problem list; **AI problem generator** at the bottom |
-| Center | Problem description, original code (read-only) and your refactoring (editable), action buttons |
-| Right | Results: AI score → rule score → explanation and rubric → model answer → model-answer chat |
-| Bottom | Progress, and the AI, model and sign-in status in use |
+| ![Review and model solution](docs/images/solution-en.png) | ![Settings window](docs/images/settings-en.png) |
 
-Your work in progress is kept per problem when you switch problems (it is lost when the app closes). Switching problems during grading or a chat cancels that request.
+> Your work in progress is kept per problem when you switch problems (it is lost when the app closes). Switching problems during grading or a discussion stops that request.
 
-### AI-generated problems
+## Adding training packs
 
-At the bottom left, pick a training pack (default: *Refactoring, 2nd Edition*), a technique (for the built-in pack, the 66 techniques of the catalog in chapters 6–12, or random) and a difficulty, then press **Generate** (1–3 minutes).
-The AI writes the original Unity C# code, the problem description, the rubric and **its own model answer**, and saves them to
-`%APPDATA%\RefactorTrainer\challenges\<pack id>-<date>.json` (`r2-<date>.json` for the built-in pack). They appear under the mode "<pack name> (AI)".
-
-### Adding training packs (like skills)
-
-You can add your own criteria for AI-generated problems as **training packs**. *Refactoring, 2nd Edition* is built in; each additional pack is one folder with one `PACK.md`, the same idea as a Claude Code skill's `SKILL.md`.
+Add your own criteria for AI problems as **training packs**: one folder with one `PACK.md`, the same idea as a Claude Code skill's `SKILL.md`.
 
 ```
 %APPDATA%\RefactorTrainer\packs\
   solid\PACK.md
-  clean-code\PACK.md
+  clean-code-cpp\PACK.md
 ```
 
 ```markdown
 ---
-name: SOLID principles
-description: Problems on the five SOLID object-oriented design principles.
-id: solid
+name: Clean Code C++
+language: cpp
+context: axmol mobile game client
 ---
 Everything before the first heading is shared guidance for the AI
 (what kind of code to write, what to take points off for, and so on).
 
-## Single Responsibility Principle (SRP)
+## Keep functions small
 Notes the AI uses when writing a problem for this item.
 
-## Open/Closed Principle (OCP)
+## Names that reveal intent
 ...
 ```
 
-- Front matter: `name` is shown in the list, `description` is the mode description (optional), `id` is used in problem ids and file names (optional; defaults to the folder name).
-- `language` is the language of the problem code (`csharp`, `cpp`, `python`, `java`, `javascript`, `lua`, … ; optional, defaults to C#), and `context` is where that code comes from, for example `axmol mobile game client` (optional; defaults to a Unity game client for C#). The AI writes, grades and revises in that language, and the editor highlights C#, C++, Java, JavaScript/TypeScript and Python; other languages are shown without colors.
-- Each `##` heading is one item to write problems for. To group items, use `##` for group names and `###` for items.
-- The guidance and item notes are sent to the AI when it writes problems, grades them and discusses the model answer.
-- In Settings (⚙) → **Training pack folder**, open the folder, or press **Create sample pack** to create an example like [`docs/sample-pack/solid/PACK.md`](docs/sample-pack/solid/PACK.md), written in the language you have selected.
-- After editing a pack, press ↻ in the generator panel to reload. Packs that fail to load are reported, with the reason, in the status bar.
-- Problems you generate stay under the mode "<pack name> (AI)", even if you delete the pack later. Each problem stays in the language it was generated in.
-- Code is Unity C# (the editor and grading prompts assume C#).
+| Front matter | Meaning | If empty |
+|---|---|---|
+| `name` | Name shown in the list | Folder name |
+| `description` | Mode description | None |
+| `id` | Id used in problem ids and file names | Folder name |
+| `language` | Language of the problem code: `csharp`, `cpp`, `python`, `java`, `javascript`, `lua`, … | C# |
+| `context` | Where the code comes from, e.g. `axmol mobile game client` | Unity game client for C#, game client otherwise |
 
-### Grading, explanations and model answers
+- **Body**: each `##` heading is one item to write problems for. To group items, use `##` for group names and `###` for items. The guidance and item notes are used for generating, grading and discussing.
+- **Getting started**: Settings ⚙ → Problem pack folder → **Create sample pack** creates a [sample pack](docs/sample-pack/solid/PACK.md) in your language.
+- **After editing**: press ↻ in the AI problems panel to reload. Packs that fail to load are reported, with the reason, in the status bar.
+- **Other languages**: generating, grading and discussing happen in that language. The editor colors C#, C++, Java, JavaScript/TypeScript and Python; C# keyword and Unity API completion appears only for C# problems.
+- Problems you generated stay even if you delete the pack, in the language they were generated in.
 
-- **AI grading and explanation**: you can submit only after changing something. You get a score (0–100), what you did well, what is missing, an explanation (the motivation and steps of the technique) and the rubric, and then the model answer opens. A submission that changes behavior scores no more than 40.
-- **Rule-based check**: built-in problems only. Grades instantly with regex rules, no AI needed (this also requires a change from the original).
-- **Model answer**: opens only after a successful grading, so you try first.
-- Built-in problems already have answers, so the AI only grades and explains them.
+## More details
 
-### Model-answer chat
+<details>
+<summary><b>How grading works</b>: AI grading and the rule-based check</summary>
 
-Type what looks wrong in the box under the model answer and the AI reviews it. If you are right, it applies the fixed code to the model answer and saves it; if not, it explains why and leaves the answer as is.
-Example code the AI shows stays in the chat; only a full solution it marks separately replaces the model answer.
-If you fix a built-in problem's model answer, a JSON file with the same id is created in the save folder and used from then on.
+- **AI grading · Review**: you can submit only after changing something. It understands free-form refactoring in context and points out regressions and trade-offs, but the same submission can vary by a few points, and each grading takes 20–60 seconds.
+- **Rule-based check**: built-in problems only. Grades instantly with regex rules. Fast and deterministic, but it only looks at fixed points, so a different way of writing the same idea can be missed.
+- **Model solution**: opens only after a successful grading, so you try first. Built-in problems already have answers, so the AI only grades and explains them.
 
-### Deleting problems and restoring model answers
+</details>
 
-Problems with a saved file show a 🗑 button next to the title: **Delete problem** for AI-generated problems, **Restore original model answer** for built-in ones (with a confirmation dialog).
-
-### Settings (⚙)
+<details>
+<summary><b>Settings</b></summary>
 
 - **Language**: English (default), 한국어, 简体中文, 日本語. Applies to the screens, the built-in problems and the AI's answers; the app restarts to switch.
-- **AI**: Claude Code / Codex, sign-in status, [open sign-in window]
+- **AI**: Claude Code / Codex, sign-in status, [Open sign-in window]
 - **Model and effort**: reads the model list and each model's effort levels (low to max) from the signed-in CLI. Leave empty for the CLI default. Higher effort is more thorough but slower.
 - **Theme**: follow Windows / light / dark
-- **Problem folder**: AI-generated problems and fixed model answers. Any `*.json` you put there is loaded too (schema: [`docs/sample-challenge.json`](docs/sample-challenge.json), `rules[].kind` = `addGoodPattern` · `removeAntiPattern` · `replace`).
-- **Training pack folder**: see above.
+- **Problem folder**, **Problem pack folder**: open the folder
 
-Settings are saved to `%APPDATA%\RefactorTrainer\settings.json`.
+</details>
 
-### Code editor
+<details>
+<summary><b>Where things are saved · deleting problems · restoring model solutions</b></summary>
 
-Based on [AvalonEdit](https://github.com/icsharpcode/AvalonEdit): C# syntax highlighting (VS Code Dark+/Light+ colors), line numbers, completion (as you type or with **Ctrl+Space**: C# keywords, Unity APIs and identifiers in the current code).
+| What | Where |
+|---|---|
+| Settings | `%APPDATA%\RefactorTrainer\settings.json` |
+| AI-generated problems | `%APPDATA%\RefactorTrainer\challenges\<pack id>-<date>.json` (`r2-<date>.json` for *Refactoring, 2nd Edition*) |
+| Fixed model solutions of built-in problems | A JSON with the same id in the same folder, used from the next start |
+| Training packs | `%APPDATA%\RefactorTrainer\packs\<folder>\PACK.md` |
 
----
+- Any `*.json` you put in the problem folder is loaded too. Schema: [`docs/sample-challenge.json`](docs/sample-challenge.json) (`rules[].kind` = `addGoodPattern` · `removeAntiPattern` · `replace`)
+- Problems with a saved file show a 🗑 button next to the title: **Delete this problem** for AI-generated problems, **Restore the original model solution** for built-in ones (with a confirmation dialog).
 
-## Built-in challenges (5 modes, 22 problems)
+</details>
 
-| Mode | Challenge | Difficulty |
+<details>
+<summary><b>22 built-in problems</b> (5 modes)</summary>
+
+| Mode | Problem | Difficulty |
 |---|---|---|
 | Optimization | GetComponent called every frame in Update | Easy |
 | Optimization | Tag comparison with .tag == string → CompareTag | Easy |
@@ -152,18 +157,17 @@ Based on [AvalonEdit](https://github.com/icsharpcode/AvalonEdit): C# syntax high
 | Data structures | Linear search in a list → Dictionary lookup | Medium |
 | Data structures | Non-generic ArrayList (boxing) → generic collections | Medium |
 
----
+</details>
 
-## Project layout
+<details>
+<summary><b>For developers</b>: project layout · self-checks</summary>
 
 | Project | Role |
 |---|---|
-| `RefactorTrainer.Core` | Challenge data and storage, rule-based evaluator, AI generation, grading and model-answer chat (`AiTrainer`), the *Refactoring, 2nd Edition* catalog, training packs (`TrainingPacks`), settings. No WPF dependency. |
-| `RefactorTrainer.App` | WPF desktop UI (MVVM, [WPF-UI](https://github.com/lepoco/wpfui) Fluent theme, [MdXaml](https://github.com/whistyun/MdXaml) markdown). |
-| `RefactorTrainer.SelfTest` | Checks the built-in challenge rules, and uses fake AI answers to check generation, grading, model-answer fixes, saving, and training-pack loading and prompts. |
+| `RefactorTrainer.Core` | Problem data and storage, rule-based evaluator, AI generation, grading and model-solution discussion (`AiTrainer`), the *Refactoring, 2nd Edition* catalog, training packs (`TrainingPacks`), settings. No WPF dependency. |
+| `RefactorTrainer.App` | WPF desktop UI (MVVM, [WPF-UI](https://github.com/lepoco/wpfui) Fluent theme, [MdXaml](https://github.com/whistyun/MdXaml) markdown, [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) editor). |
+| `RefactorTrainer.SelfTest` | Checks the built-in problem rules, and uses fake AI answers to check generation, grading, model-solution fixes, saving, and training-pack loading and prompts. |
 | `external/AgentCli.Extensions.AI` | Library that uses the signed-in Claude Code and Codex CLIs as an `IChatClient` (source included, MIT). |
-
-### Self-checks
 
 ```powershell
 # Rule integrity + AI generation, grading and saving checks (no AI calls)
@@ -173,15 +177,7 @@ dotnet run --project src/RefactorTrainer.SelfTest
 dotnet run --project src/RefactorTrainer.App -- --smoke
 ```
 
----
-
-## Notes on grading
-
-- **Rule-based** checks are fast and deterministic but only look at fixed points. They are regex heuristics, so a different way of writing the same idea can be missed.
-- **AI grading** understands free-form refactoring in context and points out regressions and trade-offs, but the same submission can vary by a few points, and each grading takes 20–60 seconds.
-- Together they give you an objective checklist and an expert review at once.
-
----
+</details>
 
 ## License
 

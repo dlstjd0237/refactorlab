@@ -1,25 +1,26 @@
-# RefactorTrainer — 面向 Unity/axmol 开发者的重构训练器
+# RefactorTrainer
 
 [English](README.md) | [한국어](README.ko.md) | **简体中文** | [日本語](README.ja.md)
 
-一款桌面练习应用，帮助游戏客户端开发者（Unity C# / axmol C++）提升**性能优化**与**代码可读性和结构**方面的能力。
+**一款 Windows 练习应用：亲手重构游戏客户端代码，然后由 AI 评分、讲解并给出参考答案。**
+默认是 Unity C#；通过出题包，也可以出 axmol C++、Python 等其他语言的题目。
 
-> 应用支持 **English、한국어、简体中文和日本語**（设置 ⚙ → 语言，默认英语）。AI 会用你选择的语言出题、评分和反馈。
+![做题并获得 AI 评分的界面](docs/images/main-en.png)
 
-使用流程：
+## 特点
 
-1. 选择题目：内置题目（优化 / 可读性 / 架构 / 安全性 / 数据结构），或者**由 AI 根据《重构（第2版）》或你添加的训练包新出的题目**
-2. 阅读原始代码，在右侧编辑器中**亲手重构**
-3. 获得 **AI 评分和反馈**：先看分数，再看讲解，最后是参考答案
-4. 如果参考答案看起来有问题，**和 AI 讨论**并修正它（修正后的答案会立即保存）
-
-AI 直接调用你电脑上已登录的 **Claude Code**（Claude 订阅）或 **Codex**（ChatGPT 订阅）CLI，无需 API 密钥。
-
----
+- **AI 出题** — 以《重构（第2版）》的 66 种手法或你添加的出题包为依据，生成原始代码、说明、评分标准和答案。
+- **AI 评分与讲解** — 给出分数（0〜100）、做得好的地方、不足之处，以及手法的动机和步骤。改变了行为的提交不会超过 40 分。
+- **与 AI 讨论并修改参考答案** — 指出的问题成立时，修改后的答案会立即保存。
+- **无需 API 密钥** — 直接使用这台电脑上已登录的 Claude Code（Claude 订阅）或 Codex（ChatGPT 订阅）CLI。
+- **22 道内置题目** — 优化、可读性、架构、安全性、数据结构。也可以不用 AI，用基于规则的评估即时评分。
+- **4 种语言** — English（默认）、한국어、简体中文、日本語。AI 也会用你选择的语言回答。
 
 ## 快速开始
 
-环境要求：Windows、.NET 8 SDK。如需使用 AI 功能，请安装并登录 [Claude Code](https://docs.claude.com/en/docs/claude-code) 或 [Codex CLI](https://github.com/openai/codex)。
+准备
+- Windows、[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- 要使用 AI 功能，请安装并登录 [Claude Code](https://docs.claude.com/en/docs/claude-code) 或 [Codex CLI](https://github.com/openai/codex)
 
 ```powershell
 git clone https://github.com/dlstjd0237/refactorlab.git
@@ -27,7 +28,10 @@ cd refactorlab
 dotnet run --project src/RefactorTrainer.App -c Release
 ```
 
-构建单个自包含 exe（无需安装 .NET 即可运行）：
+> 首次启动是英语界面。请在右上角 ⚙ → **Language** 中切换为简体中文。
+
+<details>
+<summary>打包成无需安装 .NET 即可运行的单个 exe</summary>
 
 ```powershell
 dotnet publish src/RefactorTrainer.App -c Release -r win-x64 --self-contained true `
@@ -35,99 +39,102 @@ dotnet publish src/RefactorTrainer.App -c Release -r win-x64 --self-contained tr
   -o publish/standalone
 ```
 
----
+</details>
 
 ## 使用方法
 
-### 界面布局
+1. **选题** — 在左侧列表中选择内置题目，或在左下角 **AI 出题** 中选择出题包、手法和难度，然后点击 **生成题目**（1〜3 分钟）。
+2. **重构** — 在中间右侧的编辑器中修改原始代码。**Ctrl+Space** 自动补全。
+3. **AI 评分 · 讲解** — 右侧依次显示分数 → 讲解 → 评分标准 → 参考答案。
+4. **与 AI 讨论参考答案** — 觉得参考答案有问题时，在下方输入框中写下来。AI 认为你说得对就会修改并保存，否则会说明理由。
 
-| 区域 | 内容 |
+| 讲解 · 参考答案 · 讨论 | 设置 ⚙ |
 |---|---|
-| 左侧 | 模式、难度筛选、题目列表；底部是 **AI 出题器** |
-| 中间 | 题目说明、原始代码（只读）和你的重构（可编辑）、操作按钮 |
-| 右侧 | 结果：AI 分数 → 规则分数 → 讲解和评分标准 → 参考答案 → 参考答案对话 |
-| 底部 | 进度，以及当前使用的 AI、模型和登录状态 |
+| ![讲解与参考答案](docs/images/solution-en.png) | ![设置窗口](docs/images/settings-en.png) |
 
-切换题目时，每道题的未完成代码都会保留（关闭应用后丢失）。在评分或对话过程中切换题目会取消该请求。
+> 切换题目时，正在写的代码会按题目分别保留（关闭应用后消失）。在评分或讨论过程中切换题目，该请求会停止。
 
-### AI 出题
+## 添加出题包
 
-在左下角选择训练包（默认：《重构（第2版）》）、重构手法（内置训练包为第 6–12 章目录中的 66 种手法，或随机）和难度，然后点击**生成**（1–3 分钟）。
-AI 会编写原始 Unity C# 代码、题目说明、评分标准以及**它自己的参考答案**，并保存到
-`%APPDATA%\RefactorTrainer\challenges\<pack id>-<date>.json`（内置训练包为 `r2-<date>.json`）。题目会出现在模式“<训练包名称> (AI)”下。
-
-### 添加训练包（类似技能）
-
-你可以用**训练包**添加自己的 AI 出题标准。《重构（第2版）》是内置的；每个额外的训练包就是一个文件夹加一个 `PACK.md`，思路与 Claude Code 技能的 `SKILL.md` 相同。
+用 **出题包** 扩展 AI 出题的依据：一个文件夹放一个 `PACK.md` 即可（与 Claude Code 技能的 `SKILL.md` 思路相同）。
 
 ```
 %APPDATA%\RefactorTrainer\packs\
   solid\PACK.md
-  clean-code\PACK.md
+  clean-code-cpp\PACK.md
 ```
 
 ```markdown
 ---
-name: SOLID 原则
-description: 围绕 SOLID 五大面向对象设计原则出题。
-id: solid
+name: 代码整洁之道 C++
+language: cpp
+context: axmol 移动游戏客户端
 ---
-第一个标题之前的内容是给 AI 的通用指引
-（要写什么样的代码、哪些地方要扣分等）。
+第一个标题之前的内容是给 AI 的通用指示
+（要出什么样的代码、扣分标准等）。
 
-## 单一职责原则 (SRP)
-AI 针对此条目出题时参考的说明。
+## 函数要短小
+用这个条目出题时 AI 参考的说明。
 
-## 开闭原则 (OCP)
+## 表达意图的命名
 ...
 ```
 
-- Front matter：`name` 显示在列表中，`description` 是模式说明（可选），`id` 用于题目 id 和文件名（可选；默认为文件夹名）。
-- `language` 是题目代码的语言（`csharp`、`cpp`、`python`、`java`、`javascript`、`lua` 等；可选，默认 C#），`context` 是代码所在的领域（例如 `axmol 移动游戏客户端`；可选，C# 默认为 Unity 游戏客户端）。出题、评分和参考答案对话都会使用该语言，编辑器为 C#、C++、Java、JavaScript/TypeScript 和 Python 提供语法高亮（其他语言不着色）。
-- 每个 `##` 标题是一个出题条目。如需分组，用 `##` 写分组名，用 `###` 写条目。
-- 指引和条目说明会在 AI 出题、评分和讨论参考答案时一并发送。
-- 在设置（⚙）→ **训练包文件夹**中可以打开该文件夹，或点击**创建示例训练包**，按所选语言生成类似 [`docs/sample-pack/solid/PACK.md`](docs/sample-pack/solid/PACK.md) 的示例。
-- 编辑训练包后，点击出题面板中的 ↻ 重新加载。加载失败的训练包会在状态栏中显示原因。
-- 生成的题目会保留在模式“<训练包名称> (AI)”下，即使之后删除了训练包也一样。每道题保持生成时的语言。
-- 代码以 Unity C# 为准（编辑器和评分提示词都基于 C#）。
+| 头部字段 | 含义 | 留空时 |
+|---|---|---|
+| `name` | 列表中显示的名称 | 文件夹名 |
+| `description` | 模式说明 | 无 |
+| `id` | 用于题目 Id 和文件名的英文 id | 文件夹名 |
+| `language` | 题目代码的语言：`csharp`、`cpp`、`python`、`java`、`javascript`、`lua` 等 | C# |
+| `context` | 代码所属领域，例如 `axmol 移动游戏客户端` | C# 为 Unity 游戏客户端，其他为游戏客户端 |
 
-### 评分、讲解与参考答案
+- **正文**：一个 `##` 标题就是一个出题条目。要分组时，用 `##` 作组名、`###` 作条目。指示和条目说明会用于出题、评分和参考答案讨论。
+- **开始**：⚙ → 出题包文件夹 → **创建示例包**，会用你选择的语言生成[示例包](docs/sample-pack/solid/PACK.md)。
+- **修改之后**：点击 AI 出题栏的 ↻ 重新读取。读取失败的出题包会在下方状态栏显示原因。
+- **其他语言**：出题、评分和讨论都会使用该语言。编辑器只对 C#、C++、Java、JavaScript/TypeScript、Python 着色，C# 关键字和 Unity API 补全只在 C# 题目中出现。
+- 删除出题包后，已生成的题目仍会保留，并保持生成时的语言。
 
-- **AI 评分与讲解**：必须修改过代码才能提交。你会得到分数（0–100）、做得好的地方、不足之处、讲解（该手法的动机和步骤）以及评分标准，随后打开参考答案。改变了行为的提交最高不超过 40 分。
-- **基于规则的检查**：仅限内置题目。用正则规则即时评分，无需 AI（同样要求代码相对原始版本有改动）。
-- **参考答案**：只有在评分成功后才会打开，让你先自己尝试。
-- 内置题目已有答案，因此 AI 只负责评分和讲解。
+## 更多说明
 
-### 参考答案对话
+<details>
+<summary><b>评分方式</b>：AI 评分与基于规则的评估</summary>
 
-在参考答案下方的输入框中写下你认为有问题的地方，AI 会进行审查。如果你是对的，它会把修正后的代码应用到参考答案并保存；如果不对，它会解释原因并保持答案不变。
-AI 展示的示例代码只保留在对话中；只有它单独标记的完整解答才会替换参考答案。
-如果你修正了内置题目的参考答案，保存文件夹中会生成一个相同 id 的 JSON 文件，此后都会使用它。
+- **AI 评分 · 讲解**：必须对原始代码做出修改才能提交。它能结合上下文理解自由的重构，并指出回归和取舍，但同一份提交的分数可能相差几分，每次评分需要 20〜60 秒。
+- **基于规则评估**：仅限内置题目。用正则规则即时评分。快速且结果固定，但只检查固定的要点，意图相同而写法不同时可能漏判。
+- **参考答案**：评分成功后才能打开（先自己做）。内置题目已有答案，AI 只负责评分和讲解。
 
-### 删除题目与恢复参考答案
+</details>
 
-有已保存文件的题目会在标题旁显示 🗑 按钮：AI 生成的题目为**删除题目**，内置题目为**恢复原始参考答案**（会弹出确认对话框）。
+<details>
+<summary><b>设置项</b></summary>
 
-### 设置（⚙）
+- **语言**：English（默认）、한국어、简体中文、日本語。应用于界面、内置题目和 AI 回答，切换后应用会重启。
+- **AI**：Claude Code / Codex，登录状态，[打开登录窗口]
+- **模型 · Effort（思考强度）**：从已登录的 CLI 读取模型列表和每个模型的 effort 档位（low〜max）。留空则使用 CLI 默认值。越高越细致，但越慢。
+- **主题**：跟随 Windows 设置 / 浅色 / 深色
+- **题目保存文件夹**、**出题包文件夹**：打开文件夹
 
-- **语言**：English（默认）、한국어、简体中文、日本語。作用于界面、内置题目和 AI 的回答；切换后应用会重启。
-- **AI**：Claude Code / Codex、登录状态、[打开登录窗口]
-- **模型与 effort**：从已登录的 CLI 读取模型列表和各模型的 effort 等级（low 到 max）。留空则使用 CLI 默认值。effort 越高越细致，但速度越慢。
-- **主题**：跟随 Windows / 浅色 / 深色
-- **题目文件夹**：AI 生成的题目和修正后的参考答案。放入其中的任何 `*.json` 也会被加载（schema：[`docs/sample-challenge.json`](docs/sample-challenge.json)，`rules[].kind` = `addGoodPattern` · `removeAntiPattern` · `replace`）。
-- **训练包文件夹**：见上文。
+</details>
 
-设置保存在 `%APPDATA%\RefactorTrainer\settings.json`。
+<details>
+<summary><b>保存位置 · 删除题目 · 恢复参考答案</b></summary>
 
-### 代码编辑器
+| 内容 | 位置 |
+|---|---|
+| 设置 | `%APPDATA%\RefactorTrainer\settings.json` |
+| AI 生成的题目 | `%APPDATA%\RefactorTrainer\challenges\<出题包 id>-<日期>.json`（《重构（第2版）》为 `r2-<日期>.json`） |
+| 修改过的内置题目参考答案 | 同一文件夹中相同 Id 的 JSON，下次启动起使用该答案 |
+| 出题包 | `%APPDATA%\RefactorTrainer\packs\<文件夹>\PACK.md` |
 
-基于 [AvalonEdit](https://github.com/icsharpcode/AvalonEdit)：C# 语法高亮（VS Code Dark+/Light+ 配色）、行号、自动补全（输入时自动弹出或按 **Ctrl+Space**：C# 关键字、Unity API 以及当前代码中的标识符）。
+- 把自己编写的 `*.json` 放进题目保存文件夹也会一并读取。格式：[`docs/sample-challenge.json`](docs/sample-challenge.json)（`rules[].kind` = `addGoodPattern` · `removeAntiPattern` · `replace`）
+- 有保存文件的题目，标题旁会显示 🗑 按钮：AI 生成的题目为 **删除此题目**，内置题目为 **恢复原始参考答案**（会弹出确认窗口）。
 
----
+</details>
 
-## 内置挑战（5 种模式，22 道题）
+<details>
+<summary><b>22 道内置题目</b>（5 种模式）</summary>
 
-| 模式 | 挑战 | 难度 |
+| 模式 | 题目 | 难度 |
 |---|---|---|
 | 优化 | 在 Update 中每帧调用 GetComponent | Easy |
 | 优化 | 用 .tag == 字符串比较标签 → CompareTag | Easy |
@@ -152,37 +159,28 @@ AI 展示的示例代码只保留在对话中；只有它单独标记的完整�
 | 数据结构 | 在列表中线性查找 → Dictionary 查询 | Medium |
 | 数据结构 | 非泛型 ArrayList（装箱）→ 泛型集合 | Medium |
 
----
+</details>
 
-## 项目结构
+<details>
+<summary><b>开发者</b>：项目结构 · 自检</summary>
 
-| 项目 | 职责 |
+| 项目 | 作用 |
 |---|---|
-| `RefactorTrainer.Core` | 挑战数据与存储、基于规则的评估器、AI 出题、评分和参考答案对话（`AiTrainer`）、《重构（第2版）》目录、训练包（`TrainingPacks`）、设置。不依赖 WPF。 |
-| `RefactorTrainer.App` | WPF 桌面 UI（MVVM、[WPF-UI](https://github.com/lepoco/wpfui) Fluent 主题、[MdXaml](https://github.com/whistyun/MdXaml) Markdown 渲染）。 |
-| `RefactorTrainer.SelfTest` | 检查内置挑战的规则，并用模拟的 AI 回答检查出题、评分、参考答案修正、保存，以及训练包的加载和提示词。 |
-| `external/AgentCli.Extensions.AI` | 将已登录的 Claude Code 和 Codex CLI 作为 `IChatClient` 使用的库（包含源码，MIT）。 |
-
-### 自检
+| `RefactorTrainer.Core` | 题目数据与保存、基于规则的评估器、AI 出题·评分·参考答案讨论（`AiTrainer`）、《重构（第2版）》目录、出题包（`TrainingPacks`）、设置。不依赖 WPF。 |
+| `RefactorTrainer.App` | WPF 桌面 UI（MVVM、[WPF-UI](https://github.com/lepoco/wpfui) Fluent 主题、[MdXaml](https://github.com/whistyun/MdXaml) Markdown、[AvalonEdit](https://github.com/icsharpcode/AvalonEdit) 编辑器）。 |
+| `RefactorTrainer.SelfTest` | 检查内置题目的规则，并用模拟的 AI 回答检查出题、评分、参考答案修改、保存，以及出题包读取和提示词。 |
+| `external/AgentCli.Extensions.AI` | 把已登录的 Claude Code 和 Codex CLI 当作 `IChatClient` 使用的库（含源码，MIT）。 |
 
 ```powershell
-# Rule integrity + AI generation, grading and saving checks (no AI calls)
+# 规则完整性 + AI 出题、评分、保存检查（不调用 AI）
 dotnet run --project src/RefactorTrainer.SelfTest
 
-# App startup check (builds and renders the window, then exits; exit code 0 means OK)
+# 应用启动检查（构建并渲染窗口后立即退出，exit 0 表示正常）
 dotnet run --project src/RefactorTrainer.App -- --smoke
 ```
 
----
-
-## 关于评分
-
-- **基于规则**的检查快速且结果确定，但只关注固定的检查点。它们是正则启发式规则，因此同样的思路换一种写法可能会被漏判。
-- **AI 评分**能结合上下文理解自由形式的重构，并指出回归问题和取舍，但同一份提交的分数可能相差几分，且每次评分需要 20–60 秒。
-- 两者结合，你就能同时获得一份客观的检查清单和一次专家评审。
-
----
+</details>
 
 ## 许可证
 
-[MIT](LICENSE) © 2026 dlstjd0237。随附的 `external/AgentCli.Extensions.AI` 同样采用 MIT 许可证。
+[MIT](LICENSE) © 2026 dlstjd0237。附带的 `external/AgentCli.Extensions.AI` 也采用 MIT 许可证。
